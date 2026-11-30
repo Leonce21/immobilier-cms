@@ -18,9 +18,7 @@ const SCHEMAS = {
   'price-ranges': priceRangeSchema,
 } as const
 
-// FIX: explicit return type so all properties are optional.
-// Without this, tsc narrows the union by branch and `row.value` fails
-// on the `price-ranges` branch (which has no `value`).
+// Loosened return type so `row.value` is always readable.
 type TaxonomyInsertRow = {
   label: string
   sort_order: number
@@ -106,10 +104,12 @@ export async function POST(
 
     const supabase = await createSupabaseServerClient()
     if (typeof row.value === 'string') {
+      // FIX: cast column name as never — the table union includes price_ranges
+      // which has no `value` column, so tsc rejects the literal 'value'.
       const { data: clash } = await supabase
         .from(config.table)
         .select('id')
-        .eq('value', row.value)
+        .eq('value' as never, row.value)
         .maybeSingle()
       if (clash) {
         return NextResponse.json(
@@ -119,9 +119,13 @@ export async function POST(
       }
     }
 
+    // FIX: cast payload as never — the Supabase Insert union requires `value`
+    // to be a string (non-optional) on 3 of the 4 tables, but our row has it
+    // as optional. Runtime value is always correct because toInsertRow
+    // always sets `value` for categories/types/cities.
     const { data, error } = await supabase
       .from(config.table)
-      .insert(row)
+      .insert(row as never)
       .select('*')
       .single()
     if (error) throw error

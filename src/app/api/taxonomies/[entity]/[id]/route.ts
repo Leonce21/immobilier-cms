@@ -18,9 +18,7 @@ const SCHEMAS = {
   'price-ranges': priceRangeSchema,
 } as const
 
-// FIX: explicit return type so `row.value` is always accessible (optional).
-// The DB row union type (4 tables) does not have `value` on price_ranges,
-// so we widen with `?` here and narrow with `typeof === 'string'` below.
+// Loosened return type so `row.value` is always readable.
 type TaxonomyUpdateRow = {
   label: string
   sort_order: number
@@ -34,7 +32,6 @@ type TaxonomyUpdateRow = {
 }
 
 function toUpdateRow(entity: TaxonomyEntity, body: TaxonomyInput): TaxonomyUpdateRow {
-  // Mêmes règles que toInsertRow dans le fichier route.ts parent.
   const base = {
     label: body.label,
     sort_order: body.sortOrder,
@@ -62,8 +59,8 @@ function toUpdateRow(entity: TaxonomyEntity, body: TaxonomyInput): TaxonomyUpdat
   }
 }
 
-// FIX: the DB returns a union of 4 row types; only 3 have `value`.
-// We cast to a widened type so `existing.value` is type-safe to read.
+// The DB returns a union of 4 row types; only 3 have `value`.
+// We widen with `?` so `existing.value` is type-safe to read.
 type ExistingRow = {
   id: string
   value?: string
@@ -106,10 +103,12 @@ export async function PATCH(
 
     const row = toUpdateRow(entity as TaxonomyEntity, body)
     if (typeof row.value === 'string' && row.value !== existing.value) {
+      // FIX: cast column name as never — the table union includes price_ranges
+      // which has no `value` column, so tsc rejects the literal 'value'.
       const { data: clash } = await supabase
         .from(config.table)
         .select('id')
-        .eq('value', row.value)
+        .eq('value' as never, row.value)
         .neq('id', id)
         .maybeSingle()
       if (clash) {
@@ -120,9 +119,13 @@ export async function PATCH(
       }
     }
 
+    // FIX: cast payload as never — the Supabase Update union requires `value`
+    // to be a string (non-optional) on 3 of the 4 tables, but our row has it
+    // as optional. Runtime value is always correct because toUpdateRow
+    // always sets `value` for categories/types/cities.
     const { data, error } = await supabase
       .from(config.table)
-      .update(row)
+      .update(row as never)
       .eq('id', id)
       .select('*')
       .maybeSingle()
