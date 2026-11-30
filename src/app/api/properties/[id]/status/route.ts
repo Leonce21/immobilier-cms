@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/auth'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/email'
+import { toPropertyDto } from '@/lib/supabase/mappers'   // <-- ADD THIS IMPORT
 import {
   PROPERTY_STATUS_LABELS,
   canTransition,

@@ -18,7 +18,22 @@ const SCHEMAS = {
   'price-ranges': priceRangeSchema,
 } as const
 
-function toUpdateRow(entity: TaxonomyEntity, body: TaxonomyInput) {
+// FIX: explicit return type so `row.value` is always accessible (optional).
+// The DB row union type (4 tables) does not have `value` on price_ranges,
+// so we widen with `?` here and narrow with `typeof === 'string'` below.
+type TaxonomyUpdateRow = {
+  label: string
+  sort_order: number
+  active: boolean
+  value?: string
+  description?: string | null
+  icon?: string | null
+  region?: string | null
+  min_amount?: number
+  max_amount?: number | null
+}
+
+function toUpdateRow(entity: TaxonomyEntity, body: TaxonomyInput): TaxonomyUpdateRow {
   // Mêmes règles que toInsertRow dans le fichier route.ts parent.
   const base = {
     label: body.label,
@@ -47,6 +62,23 @@ function toUpdateRow(entity: TaxonomyEntity, body: TaxonomyInput) {
   }
 }
 
+// FIX: the DB returns a union of 4 row types; only 3 have `value`.
+// We cast to a widened type so `existing.value` is type-safe to read.
+type ExistingRow = {
+  id: string
+  value?: string
+  label: string
+  description?: string | null
+  icon?: string | null
+  region?: string | null
+  min_amount?: number | null
+  max_amount?: number | null
+  sort_order: number
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ entity: string; id: string }> }
@@ -63,13 +95,14 @@ export async function PATCH(
     if (!body) return NextResponse.json({ error: 'Les informations sont invalides' }, { status: 400 })
 
     const supabase = await createSupabaseServerClient()
-    const { data: existing, error: existingError } = await supabase
+    const { data: existingRaw, error: existingError } = await supabase
       .from(config.table)
       .select('*')
       .eq('id', id)
       .maybeSingle()
     if (existingError) throw existingError
-    if (!existing) return NextResponse.json({ error: 'Élément introuvable' }, { status: 404 })
+    if (!existingRaw) return NextResponse.json({ error: 'Élément introuvable' }, { status: 404 })
+    const existing = existingRaw as ExistingRow
 
     const row = toUpdateRow(entity as TaxonomyEntity, body)
     if (typeof row.value === 'string' && row.value !== existing.value) {
@@ -115,16 +148,17 @@ export async function DELETE(
     if (!config) return NextResponse.json({ error: 'Référentiel inconnu' }, { status: 404 })
 
     const supabase = await createSupabaseServerClient()
-    const { data: existing, error: existingError } = await supabase
+    const { data: existingRaw, error: existingError } = await supabase
       .from(config.table)
       .select('*')
       .eq('id', id)
       .maybeSingle()
     if (existingError) throw existingError
-    if (!existing) return NextResponse.json({ error: 'Élément introuvable' }, { status: 404 })
+    if (!existingRaw) return NextResponse.json({ error: 'Élément introuvable' }, { status: 404 })
+    const existing = existingRaw as ExistingRow
 
     // Garde d'usage : combien de biens utilisent encore cette valeur ?
-    if (config.usageColumn) {
+    if (config.usageColumn && typeof existing.value === 'string') {
       const { count, error: countError } = await supabase
         .from('properties')
         .select('id', { count: 'exact', head: true })

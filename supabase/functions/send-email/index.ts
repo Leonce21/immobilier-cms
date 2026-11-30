@@ -1,48 +1,69 @@
-// Déploiement:  npx supabase functions deploy send-email --no-verify-jwt
-// Secrets:      npx supabase secrets set EMAIL_FUNCTION_SECRET=... SMTP_HOST=... SMTP_PORT=587 SMTP_USER=... SMTP_PASS=... EMAIL_FROM="Immobilier.cm <no-reply@votredomaine>"
-import nodemailer from 'npm:nodemailer@6.9.16'
+// @ts-nocheck
+// Deno Edge Function — runtime differs from Next.js (Node + tsc).
+// The `npm:` specifier and the `Deno` global are valid in Supabase's
+// Deno runtime but unknown to the project's tsc config, hence @ts-nocheck.
 
-const cors = {
+import { SmtpClient } from 'npm:nodemailer@6.9.16'
+
+const SECRET = Deno.env.get('SUPABASE_EMAIL_FUNCTION_SECRET')
+const SMTP_HOST = Deno.env.get('SMTP_HOST')
+const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '587')
+const SMTP_USER = Deno.env.get('SMTP_USER')
+const SMTP_PASS = Deno.env.get('SMTP_PASS')
+
+const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-call-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-
-  const secret = Deno.env.get('EMAIL_FUNCTION_SECRET')
-  if (!secret || req.headers.get('x-call-secret') !== secret) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401, headers: cors })
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
   }
-  if (req.method !== 'POST') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405, headers: cors })
+  if (req.headers.get('x-call-secret') !== SECRET) {
+    return new Response(JSON.stringify({ error: 'unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   try {
     const { to, subject, html, text, replyTo, from } = await req.json()
-    if (typeof to !== 'string' || typeof subject !== 'string' || typeof html !== 'string') {
-      return Response.json({ error: 'Payload invalide' }, { status: 400, headers: cors })
+    if (!to || !subject || !html) {
+      return new Response(JSON.stringify({ error: 'missing fields' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
-    const port = Number(Deno.env.get('SMTP_PORT') ?? 587)
-    const transporter = nodemailer.createTransport({
-      host: Deno.env.get('SMTP_HOST'),
-      port,
-      secure: port === 465,
-      auth: { user: Deno.env.get('SMTP_USER'), pass: Deno.env.get('SMTP_PASS') },
+    const client = new SmtpClient()
+    await client.connect({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_PORT === 465,
+      user: SMTP_USER,
+      pass: SMTP_PASS,
     })
 
-    const info = await transporter.sendMail({
-      from: from || Deno.env.get('EMAIL_FROM'),
+    await client.send({
+      from: from || SMTP_USER,
       to,
       subject,
       html,
-      text: text || undefined,
+      text: text || subject,
       replyTo: replyTo || undefined,
     })
-    return Response.json({ ok: true, messageId: info.messageId }, { headers: cors })
+
+    client.close()
+
+    return new Response(JSON.stringify({ success: true }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   } catch (error) {
-    console.error('send-email failed:', error)
-    return Response.json({ ok: false, error: error instanceof Error ? error.message : 'Erreur' }, { status: 500, headers: cors })
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 })

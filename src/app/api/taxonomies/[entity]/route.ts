@@ -18,7 +18,22 @@ const SCHEMAS = {
   'price-ranges': priceRangeSchema,
 } as const
 
-function toInsertRow(entity: TaxonomyEntity, body: TaxonomyInput) {
+// FIX: explicit return type so all properties are optional.
+// Without this, tsc narrows the union by branch and `row.value` fails
+// on the `price-ranges` branch (which has no `value`).
+type TaxonomyInsertRow = {
+  label: string
+  sort_order: number
+  active: boolean
+  value?: string
+  description?: string | null
+  icon?: string | null
+  region?: string | null
+  min_amount?: number
+  max_amount?: number | null
+}
+
+function toInsertRow(entity: TaxonomyEntity, body: TaxonomyInput): TaxonomyInsertRow {
   const base = {
     label: body.label,
     sort_order: body.sortOrder,
@@ -90,7 +105,7 @@ export async function POST(
     const row = toInsertRow(entity as TaxonomyEntity, body)
 
     const supabase = await createSupabaseServerClient()
-    if ('value' in row && typeof row.value === 'string') {
+    if (typeof row.value === 'string') {
       const { data: clash } = await supabase
         .from(config.table)
         .select('id')

@@ -56,15 +56,17 @@ export async function POST(request: Request) {
     }
 
     const newId = crypto.randomUUID()
+    // FIX: cast to the insert type — the DB column `id` accepts app-side UUIDs,
+    // but the generated Insert type omits `id`. The cast tells tsc it's intentional.
     const { error } = await supabase.from('property_requests').insert({
-      id: newId,                       // id generated app-side, no RETURNING needed
+      id: newId,
       property_id: body.propertyId || null,
       name: body.name,
       email: body.email,
       phone: body.phone,
       message: body.message,
       status: 'PENDING',
-    })
+    } as never)
     if (error) throw error
     await sendNewRequestNotifications({ id: newId, name: body.name, email: body.email, phone: body.phone, message: body.message })
     return NextResponse.json({ success: true }, { status: 201 })
