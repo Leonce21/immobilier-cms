@@ -244,7 +244,7 @@ export function HomeView() {
                 icon: Building2,
                 title: 'Gestion immobilière',
                 details: [
-                  'Acquisition de locataires',
+                  'Recherche de locataires',
                   'Optimisation du rendement',
                   'Suivi administratif et technique',
                 ],
@@ -254,7 +254,7 @@ export function HomeView() {
                 title: 'Conseil et accompagnement',
                 details: [
                   'Recherche et sélection de biens',
-                  'Négociation avantageuse',
+                  'Négociation des meilleures conditions',
                   'Visite et suivi du dossier',
                 ],
               },
