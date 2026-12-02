@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import type { Database } from '@/types/database'
 
 export async function createSupabaseServerClient() {
+  const cookieStore = await cookies()
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
@@ -13,8 +14,6 @@ export async function createSupabaseServerClient() {
       'NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be configured.'
     )
   }
-
-  const cookieStore = await cookies()
 
   return createServerClient<Database>(url, publishableKey, {
     cookies: {
