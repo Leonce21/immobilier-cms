@@ -1,7 +1,6 @@
 // FILE: src/views/admin/admin-cities-view.tsx
 'use client'
 
-import { MapPin } from 'lucide-react'
 import { TaxonomyManager, type TaxonomyField } from '@/components/admin/taxonomy-manager'
 
 const FIELDS: TaxonomyField[] = [
@@ -18,7 +17,6 @@ export function AdminCitiesView() {
       entity="cities"
       title="Villes"
       description="Villes proposées dans les filtres et le formulaire des biens."
-      entityLabel="ville"
       fields={FIELDS}
     />
   )

@@ -1,7 +1,6 @@
 // FILE: src/views/admin/admin-categories-view.tsx
 'use client'
 
-import { Shapes } from 'lucide-react'
 import { TaxonomyManager, type TaxonomyField } from '@/components/admin/taxonomy-manager'
 
 const FIELDS: TaxonomyField[] = [
@@ -19,7 +18,6 @@ export function AdminCategoriesView() {
       entity="categories"
       title="Catégories"
       description="Offres affichées dans les filtres et le formulaire des biens."
-      entityLabel="catégorie"
       fields={FIELDS}
     />
   )

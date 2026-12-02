@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n'
 import { HeroAvatar } from './hero-avatar'
 

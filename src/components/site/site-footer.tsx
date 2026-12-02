@@ -1,6 +1,6 @@
 'use client'
 
-import { Building2, Mail, MessageCircle, Phone, MapPin } from 'lucide-react'
+import { Mail, MessageCircle, Phone, MapPin } from 'lucide-react'
 import { useAppStore, View } from '@/store/app-store'
 import { useSiteSettings } from '@/hooks/use-site-settings'
 import { SocialLinks } from '@/components/site/social-links'

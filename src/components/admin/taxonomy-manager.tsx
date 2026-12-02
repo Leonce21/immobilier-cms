@@ -117,13 +117,11 @@ export function TaxonomyManager({
   entity,
   title,
   description,
-  entityLabel,
   fields,
 }: {
   entity: TaxonomyEntity
   title: string
   description: string
-  entityLabel: string
   fields: TaxonomyField[]
 }) {
   const { t } = useTranslation()

@@ -1,7 +1,6 @@
 // FILE: src/views/admin/admin-price-ranges-view.tsx
 'use client'
 
-import { Banknote } from 'lucide-react'
 import { TaxonomyManager, type TaxonomyField } from '@/components/admin/taxonomy-manager'
 
 const FIELDS: TaxonomyField[] = [
@@ -18,7 +17,6 @@ export function AdminPriceRangesView() {
       entity="price-ranges"
       title="Tranches de prix"
       description="Tranches utilisées par les filtres de recherche du site."
-      entityLabel="tranche"
       fields={FIELDS}
     />
   )

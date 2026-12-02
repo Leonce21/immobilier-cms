@@ -1,7 +1,6 @@
 // FILE: src/views/admin/admin-types-view.tsx
 'use client'
 
-import { Building2 } from 'lucide-react'
 import { TaxonomyManager, type TaxonomyField } from '@/components/admin/taxonomy-manager'
 
 const FIELDS: TaxonomyField[] = [
@@ -18,7 +17,6 @@ export function AdminTypesView() {
       entity="types"
       title="Types de bien"
       description="Types affichés dans les filtres et le formulaire des biens."
-      entityLabel="type de bien"
       fields={FIELDS}
     />
   )

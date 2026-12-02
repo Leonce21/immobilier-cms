@@ -207,9 +207,21 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
   // exit animation can play, then unmount.
   const [render, setRender] = useState(false)
   const [entered, setEntered] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
   const panelRef = useRef<HTMLElement | null>(null)
   const openerRef = useRef<Element | null>(null)
   const exitTimerRef = useRef<number | null>(null)
+
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setEntered(false)
+    if (open) {
+      setValues(initial ? { ...initial } : empty)
+      setUploadedImages([])
+      setUploadingImages(false)
+      setSaving(false)
+    }
+  }
 
   const busy = saving || uploadingImages
 
@@ -258,16 +270,10 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     onOpenChange(false)
   }, [busy, discardTemporaryUploads, onOpenChange])
 
-  // Open/close lifecycle: reset form state on open, animate out on close,
-  // return focus to the element that opened the panel.
+  // Open/close lifecycle: animate the panel and manage focus.
   useEffect(() => {
     if (open) {
       openerRef.current = document.activeElement
-      setValues(initial ? { ...initial } : empty)
-      setUploadedImages([])
-      setUploadingImages(false)
-      setSaving(false)
-      setRender(true)
       const raf = requestAnimationFrame(() =>
         requestAnimationFrame(() => setEntered(true))
       )
@@ -278,7 +284,6 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
       }
     }
 
-    setEntered(false)
     if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current)
     exitTimerRef.current = window.setTimeout(() => {
       setRender(false)
@@ -288,7 +293,6 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     return () => {
       if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   // Lock body scroll + Escape to close while open.
@@ -456,7 +460,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
       ? t('Enregistrement…')
       : ''
 
-  if (!render || typeof document === 'undefined') return null
+  if ((!open && !render) || typeof document === 'undefined') return null
 
   return createPortal(
     <>
