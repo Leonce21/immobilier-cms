@@ -6,14 +6,16 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
-  Mail,
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   type LucideIcon,
-  Banknote, Building2, MapPin, Shapes,
+  Building2,
   X,
+  Banknote,
+  MapPin,
+  Shapes,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -29,6 +31,7 @@ import { toast } from 'sonner'
 import { fetchApiJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useAppStore, type View } from '@/store/app-store'
+import { BrandLogo } from '@/components/site/brand-logo'
 import { useTranslation } from '@/lib/i18n'
 import { useAuth } from '@/components/providers/providers'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
@@ -51,10 +54,7 @@ interface RequestNotice {
   status: string
 }
 
-interface MessageNotice {
-  id: string
-  name: string
-}
+
 
 const SIDEBAR_STORAGE_KEY = 'immobilier-admin-sidebar-collapsed'
 const SIDEBAR_CHANGE_EVENT = 'immobilier-admin-sidebar-change'
@@ -66,16 +66,12 @@ const NAV: { label: string; view: View; icon: LucideIcon }[] = [
   { label: 'Biens', view: 'admin-properties', icon: Building2 },
   { label: 'Demandes', view: 'admin-requests', icon: Inbox },
   { label: 'Actualités', view: 'admin-news', icon: Newspaper },
-  { label: 'Messages', view: 'admin-messages', icon: Mail },
+  { label: 'Catégories', view: 'admin-categories', icon: Shapes },
+  { label: 'Types de bien', view: 'admin-types', icon: Building2 },
+  { label: 'Villes', view: 'admin-cities', icon: MapPin },
+  { label: 'Tranches de prix', view: 'admin-price-ranges', icon: Banknote },
   { label: 'Paramètres', view: 'admin-settings', icon: Settings },
 ]
-
-const REFERENCE_ITEMS = [
-  { view: 'admin-categories', label: 'Catégories', icon: Shapes },
-  { view: 'admin-types', label: 'Types de bien', icon: Building2 },
-  { view: 'admin-cities', label: 'Villes', icon: MapPin },
-  { view: 'admin-price-ranges', label: 'Tranches de prix', icon: Banknote },
-] as const
 
 function getCollapsedPreference() {
   try {
@@ -141,7 +137,6 @@ interface SidebarContentsProps {
   navigationId: string
   currentView: View
   pendingCount: number
-  messageCount: number
   userName: string
   userEmail: string
   userInitials: string
@@ -158,7 +153,6 @@ function SidebarContents({
   navigationId,
   currentView,
   pendingCount,
-  messageCount,
   userName,
   userEmail,
   userInitials,
@@ -185,9 +179,7 @@ function SidebarContents({
             collapsed && 'md:justify-center'
           )}
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
-            <Building2 className="h-5 w-5" />
-          </div>
+<BrandLogo className="size-10 rounded-xl" />
           <div className={cn('min-w-0', collapsed && 'md:hidden')}>
             <div className="truncate text-sm font-bold tracking-tight">
               Immobilier.cm
@@ -259,11 +251,7 @@ function SidebarContents({
             const Icon = item.icon
             const active = currentView === item.view
             const badgeCount =
-              item.view === 'admin-requests'
-                ? pendingCount
-                : item.view === 'admin-messages'
-                  ? messageCount
-                  : 0
+  item.view === 'admin-requests' ? pendingCount : 0
             const countLabel =
               item.view === 'admin-requests'
                 ? t('{count} demandes en attente').replace(
@@ -417,17 +405,10 @@ export function AdminSidebar() {
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   })
-  const { data: messages } = useQuery<MessageNotice[]>({
-    queryKey: ['messages'],
-    queryFn: () => fetchApiJson<MessageNotice[]>('/api/messages'),
-    refetchInterval: 15_000,
-    refetchOnWindowFocus: true,
-  })
+  
   const seenRequestIds = useRef<Set<string> | null>(null)
-  const seenMessageIds = useRef<Set<string> | null>(null)
   const pendingCount =
     requests?.filter((request) => request.status === 'PENDING').length ?? 0
-  const messageCount = messages?.length ?? 0
   const userName =
     user?.user_metadata?.name?.trim() || user?.email || t('Administrateur')
   const userEmail = user?.email ?? ''
@@ -493,25 +474,7 @@ export function AdminSidebar() {
     seenRequestIds.current = new Set(requests.map((request) => request.id))
   }, [requests, setView, t])
 
-  useEffect(() => {
-    if (!messages) return
-    const newMessage = seenMessageIds.current
-      ? messages.find((message) => !seenMessageIds.current?.has(message.id))
-      : undefined
-    if (newMessage) {
-      toast.info(t('Nouveau message reçu'), {
-        description: t('{name} vient de vous écrire.').replace(
-          '{name}',
-          newMessage.name
-        ),
-        action: {
-          label: t('Voir'),
-          onClick: () => setView('admin-messages'),
-        },
-      })
-    }
-    seenMessageIds.current = new Set(messages.map((message) => message.id))
-  }, [messages, setView, t])
+  
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -553,7 +516,6 @@ export function AdminSidebar() {
     | 'onCloseMobile'
   > = {
     pendingCount,
-    messageCount,
     userName,
     userEmail,
     userInitials,

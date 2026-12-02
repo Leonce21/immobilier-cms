@@ -11,6 +11,8 @@ import {
 } from '@/lib/property-status'
 import { parseRequestBody, propertyStatusUpdateSchema, uuidSchema } from '@/lib/validation'
 
+export const maxDuration = 60
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }

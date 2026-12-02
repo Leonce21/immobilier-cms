@@ -1,8 +1,6 @@
 'use client'
-
 import Image from 'next/image'
-import { useReducedMotion } from 'framer-motion'
-import { MapPin, Bed, Bath, Maximize, ArrowRight } from 'lucide-react'
+import { MapPin, Bed, Bath, Maximize, ArrowRight, Play } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -46,15 +44,16 @@ interface PropertyCardProps {
 export function PropertyCard({ property, className }: PropertyCardProps) {
   const { setView, setCurrentPropertyId } = useAppStore()
   const { t, locale } = useTranslation()
-  const reduceMotion = useReducedMotion()
   const isForSale = property.category === 'FOR_SALE'
-  const mediaPath =
-    property.images?.find((path) => !isVideoMediaPath(path)) ??
-    property.images?.[0]
-  const isVideo = !!mediaPath && isVideoMediaPath(mediaPath)
+
+  // Static cover only: first real image. Videos stay in the detail-page
+  // gallery where they play on demand — no preview <video> on the card.
+  const coverPath = property.images?.find((path) => !isVideoMediaPath(path))
+  const hasVideo = !!property.images?.some(isVideoMediaPath)
   const media =
-    (mediaPath && getPublicMediaUrl(mediaPath)) ||
+    (coverPath && getPublicMediaUrl(coverPath)) ||
     'https://images.unsplash.com/photo-1568605114967-8130fde4f5f5?w=800&q=80'
+
   const location = [property.neighborhood, property.city]
     .map((part) => part.trim())
     .filter(Boolean)
@@ -74,31 +73,16 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
       onClick={onOpen}
     >
       <div className="relative aspect-[4/3] overflow-hidden">
-        {isVideo ? (
-          <video
-            src={media}
-            autoPlay={reduceMotion === false}
-            muted
-            loop={reduceMotion === false}
-            playsInline
-            preload="metadata"
-            controls={reduceMotion === true}
-            aria-label={`${property.title} — ${t('aperçu vidéo')}`}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-            onClick={(event) => event.stopPropagation()}
-          />
-        ) : (
-          <Image
-            fill
-            unoptimized
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            src={media}
-            alt={property.title}
-            placeholder="blur"
-            blurDataURL={MEDIA_BLUR_DATA_URL}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-          />
-        )}
+        <Image
+          fill
+          unoptimized
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          src={media}
+          alt={property.title}
+          placeholder="blur"
+          blurDataURL={MEDIA_BLUR_DATA_URL}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        />
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <Badge className="rounded-full bg-primary text-primary-foreground shadow-sm">
             {t(categoryLabel(property.category))}
@@ -109,6 +93,15 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             </Badge>
           )}
         </div>
+        {hasVideo && (
+          <span
+            aria-label={t('Vidéo')}
+            title={t('Vidéo')}
+            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+          </span>
+        )}
         <div className="absolute bottom-3 right-3">
           <Badge className="rounded-full bg-background/95 text-foreground shadow-sm">
             {t(statusLabel(property.status))}
@@ -120,7 +113,6 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
           </Badge>
         </div>
       </div>
-
       <div className="flex flex-col gap-3 p-4">
         <div>
           <h3 className="line-clamp-1 font-display text-xl font-medium leading-tight">
@@ -131,11 +123,9 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             {location}
           </div>
         </div>
-
         <p className="line-clamp-2 text-sm text-muted-foreground">
           {property.description}
         </p>
-
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {property.bedrooms > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
@@ -157,7 +147,6 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             {t(typeLabel(property.type))}
           </span>
         </div>
-
         <div className="mt-1 flex items-end justify-between gap-2">
           <div className="min-w-0">
             {property.deposit ? (

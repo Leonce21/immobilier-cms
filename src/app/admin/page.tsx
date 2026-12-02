@@ -10,7 +10,6 @@ import { AdminDashboardView } from '@/views/admin/admin-dashboard-view'
 import { AdminPropertiesView } from '@/views/admin/admin-properties-view'
 import { AdminRequestsView } from '@/views/admin/admin-requests-view'
 import { AdminNewsView } from '@/views/admin/admin-news-view'
-import { AdminMessagesView } from '@/views/admin/admin-messages-view'
 import { AdminSettingsView } from '@/views/admin/admin-settings-view'
 import { AdminLoginView } from '@/views/admin/admin-login-view'
 import { useAppStore, type View } from '@/store/app-store'
@@ -25,7 +24,6 @@ const ADMIN_VIEWS: Partial<Record<View, React.ComponentType>> = {
   'admin-properties': AdminPropertiesView,
   'admin-requests': AdminRequestsView,
   'admin-news': AdminNewsView,
-  'admin-messages': AdminMessagesView,
   'admin-categories': AdminCategoriesView,
   'admin-types': AdminTypesView,
   'admin-cities': AdminCitiesView,

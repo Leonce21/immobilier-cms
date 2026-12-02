@@ -1,19 +1,24 @@
 // src/components/admin/property-form-dialog.tsx
+// Slide-over panel (no Dialog). Built per vercel web-design-guidelines +
+// building-components skills: aria-modal dialog, focus trap, Escape to close,
+// focus return, body scroll lock, overscroll-behavior containment,
+// transform/opacity-only animation with prefers-reduced-motion fallback.
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
+import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
-import { ImagePlus, Loader2, Minus, Play, Plus, Star, Trash2 } from 'lucide-react'
+import { ImagePlus, Loader2, Minus, Play, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -68,6 +73,7 @@ interface Props {
 }
 
 const MAX_MEDIA = 20
+const EXIT_MS = 200
 
 const empty: PropertyFormValues = {
   title: '',
@@ -90,7 +96,7 @@ const empty: PropertyFormValues = {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="px-1 text-sm font-semibold">{title}</h3>
+      <h3 className="scroll-mt-4 px-1 text-sm font-semibold">{title}</h3>
       <div className="space-y-5 rounded-2xl bg-secondary/60 p-4 sm:p-5">
         {children}
       </div>
@@ -128,7 +134,7 @@ function Chips({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-11 rounded-xl border px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 motion-reduce:transition-none',
+              'h-11 rounded-xl border px-3 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 motion-reduce:transition-none',
               active
                 ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                 : 'border-input bg-card text-foreground hover:bg-muted'
@@ -161,9 +167,9 @@ function Stepper({
           aria-label={`− ${label}`}
           disabled={count <= 0}
           onClick={() => onChange(String(count - 1))}
-          className="flex size-9 items-center justify-center rounded-lg text-primary outline-none transition-colors hover:bg-muted focus-visible:ring-4 focus-visible:ring-primary/20 disabled:text-muted-foreground/50 disabled:hover:bg-transparent"
+          className="flex size-9 items-center justify-center rounded-lg text-primary transition-colors hover:bg-muted focus-visible:ring-4 focus-visible:ring-primary/20 disabled:text-muted-foreground/50 disabled:hover:bg-transparent motion-reduce:transition-none"
         >
-          <Minus className="size-4" />
+          <Minus className="size-4" aria-hidden="true" />
         </button>
         <span className="text-base font-semibold tabular-nums" aria-live="polite">
           {count}
@@ -172,24 +178,40 @@ function Stepper({
           type="button"
           aria-label={`+ ${label}`}
           onClick={() => onChange(String(count + 1))}
-          className="flex size-9 items-center justify-center rounded-lg text-primary outline-none transition-colors hover:bg-muted focus-visible:ring-4 focus-visible:ring-primary/20"
+          className="flex size-9 items-center justify-center rounded-lg text-primary transition-colors hover:bg-muted focus-visible:ring-4 focus-visible:ring-primary/20 motion-reduce:transition-none"
         >
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden="true" />
         </button>
       </div>
     </div>
   )
 }
 
+function mediaLabel(path: string, index: number): string {
+  const isVideo = /\.(mp4|webm)$/i.test(path)
+  return `${isVideo ? 'Vidéo' : 'Image'} ${index + 1}`
+}
+
 export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Props) {
   const { t, locale } = useTranslation()
   const tr = (fr: string, en: string) => (locale === 'fr' ? fr : en)
+
   const [values, setValues] = useState<PropertyFormValues>(
     initial ? { ...initial } : empty
   )
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [uploadingImages, setUploadingImages] = useState(false)
   const [saving, setSaving] = useState(false)
+
+  // Overlay lifecycle: keep mounted briefly after `open` flips false so the
+  // exit animation can play, then unmount.
+  const [render, setRender] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const panelRef = useRef<HTMLElement | null>(null)
+  const openerRef = useRef<Element | null>(null)
+  const exitTimerRef = useRef<number | null>(null)
+
+  const busy = saving || uploadingImages
 
   const { data: cityItems } = useQuery({
     queryKey: ['taxonomies', 'cities'],
@@ -215,27 +237,111 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     value: PropertyFormValues[Key]
   ) => setValues((current) => ({ ...current, [key]: value }))
 
-  // Base UI passes the reason for the change as a 2nd argument.
-  // We ignore "outside-press" so the native file picker closing
-  // can never close the dialog or delete freshly uploaded files.
-  const handleOpenChange = (
-    nextOpen: boolean,
-    eventDetails?: { reason?: string }
-  ) => {
-    if (!nextOpen && eventDetails?.reason === 'outside-press') return
-    if (!nextOpen && (saving || uploadingImages)) return
-    if (!nextOpen && uploadedImages.length > 0) {
-      void removeMediaFiles(uploadedImages).catch((error: unknown) => {
-        console.error('Failed to remove cancelled property image uploads:', error)
-        toast.error(t('Les images temporaires n’ont pas pu être supprimées.'))
-      })
+  /** True when the form differs from its initial state (unsaved changes). */
+  const isDirty = useMemo(() => {
+    const baseline = initial ? { ...initial } : empty
+    return JSON.stringify(values) !== JSON.stringify(baseline)
+  }, [values, initial])
+
+  const discardTemporaryUploads = useCallback(() => {
+    if (uploadedImages.length === 0) return
+    void removeMediaFiles(uploadedImages).catch((error: unknown) => {
+      console.error('Failed to remove cancelled property image uploads:', error)
+      toast.error(t('Les images temporaires n’ont pas pu être supprimées.'))
+    })
+    setUploadedImages([])
+  }, [uploadedImages, t])
+
+  const requestClose = useCallback(() => {
+    if (busy) return
+    discardTemporaryUploads()
+    onOpenChange(false)
+  }, [busy, discardTemporaryUploads, onOpenChange])
+
+  // Open/close lifecycle: reset form state on open, animate out on close,
+  // return focus to the element that opened the panel.
+  useEffect(() => {
+    if (open) {
+      openerRef.current = document.activeElement
+      setValues(initial ? { ...initial } : empty)
       setUploadedImages([])
+      setUploadingImages(false)
+      setSaving(false)
+      setRender(true)
+      const raf = requestAnimationFrame(() =>
+        requestAnimationFrame(() => setEntered(true))
+      )
+      const focusTimer = window.setTimeout(() => panelRef.current?.focus(), 120)
+      return () => {
+        cancelAnimationFrame(raf)
+        window.clearTimeout(focusTimer)
+      }
     }
-    onOpenChange(nextOpen)
+
+    setEntered(false)
+    if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current)
+    exitTimerRef.current = window.setTimeout(() => {
+      setRender(false)
+      const opener = openerRef.current
+      if (opener instanceof HTMLElement) opener.focus()
+    }, EXIT_MS)
+    return () => {
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  // Lock body scroll + Escape to close while open.
+  useEffect(() => {
+    if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        requestClose()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [open, requestClose])
+
+  // Warn before leaving the page with unsaved changes.
+  useEffect(() => {
+    if (!open || !isDirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [open, isDirty])
+
+  // Keep Tab focus inside the panel while it is open.
+  const handlePanelKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab') return
+    const panel = panelRef.current
+    if (!panel) return
+    const focusables = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.getClientRects().length > 0)
+    if (focusables.length === 0) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
   }
 
   const uploadImages = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Copy the files BEFORE resetting the input (resetting clears the FileList)
     const files = Array.from(event.target.files ?? [])
     event.target.value = ''
     if (files.length === 0) return
@@ -270,15 +376,13 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     }
   }
 
-  const setCover = (path: string) =>
-    set('images', [path, ...values.images.filter((image) => image !== path)])
-
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!values.title.trim() || values.price === '') {
       toast.error(t('Merci de remplir les champs obligatoires.'))
       return
     }
+
     setSaving(true)
     try {
       const url = initial?.id ? `/api/properties/${initial.id}` : '/api/properties'
@@ -292,10 +396,12 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
         const err = await response.json().catch(() => ({}))
         throw new Error(err.error || 'Erreur')
       }
+
       const retainedImages = new Set(values.images)
       const removedImages = [
         ...new Set([...(initial?.images ?? []), ...uploadedImages]),
       ].filter((path) => !retainedImages.has(path))
+
       try {
         await removeMediaFiles(removedImages)
       } catch (error) {
@@ -304,6 +410,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
           t('Le bien est enregistré, mais certaines anciennes images restent dans le stockage.')
         )
       }
+
       setUploadedImages([])
       toast.success(t(initial?.id ? 'Bien modifié.' : 'Bien créé avec succès.'))
       onOpenChange(false)
@@ -342,30 +449,85 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     values.price !== '' && Number.isFinite(priceNumber)
       ? formatPrice(priceNumber, values.category === 'FOR_SALE', locale)
       : null
-  const busy = saving || uploadingImages
 
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle className="text-lg font-semibold tracking-tight">
+  const liveStatus = uploadingImages
+    ? t('Téléversement des médias…')
+    : saving
+      ? t('Enregistrement…')
+      : ''
+
+  if (!render || typeof document === 'undefined') return null
+
+  return createPortal(
+    <>
+      {/* Backdrop */}
+      <div
+        aria-hidden="true"
+        onClick={requestClose}
+        className={cn(
+          'fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[2px] motion-safe:transition-opacity motion-safe:duration-200',
+          entered ? 'opacity-100' : 'opacity-0'
+        )}
+      />
+
+      {/* Panel */}
+      <section
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="property-form-title"
+        tabIndex={-1}
+        onKeyDown={handlePanelKeyDown}
+        className={cn(
+          'fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out sm:max-w-xl',
+          entered ? 'translate-x-0' : 'translate-x-full'
+        )}
+        style={{ overscrollBehavior: 'contain', touchAction: 'manipulation' }}
+      >
+        {/* Screen-reader status for async operations */}
+        <p aria-live="polite" className="sr-only">
+          {liveStatus}
+        </p>
+
+        {/* Header */}
+        <header className="shrink-0 border-b px-6 py-5 pr-14">
+          <h2
+            id="property-form-title"
+            className="text-lg font-semibold tracking-tight text-balance"
+          >
             {t(initial?.id ? 'Modifier le bien' : 'Nouveau bien')}
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             {t('Remplissez les informations du bien immobilier.')}
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+          <button
+            type="button"
+            onClick={requestClose}
+            disabled={busy}
+            aria-label={t('Fermer')}
+            className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 disabled:opacity-50 motion-reduce:transition-none"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </header>
 
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="scroll-soft min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-6">
+        <form
+          onSubmit={submit}
+          autoComplete="off"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {/* Scrollable body — overscroll containment stops scroll chaining */}
+          <div className="scroll-soft min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-6 py-6">
             <Group title={tr('Présentation', 'Overview')}>
               <div>
                 <Label htmlFor="title">{t('Titre')} *</Label>
                 <Input
                   id="title"
+                  name="title"
+                  autoComplete="off"
                   value={values.title}
                   onChange={(e) => set('title', e.target.value)}
-                  placeholder={t('Appartement 3 chambres à Bastos')}
+                  placeholder={t('Ex. : Appartement 3 chambres à Bastos…')}
                   maxLength={200}
                   required
                 />
@@ -374,10 +536,12 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                 <Label htmlFor="desc">{t('Description')}</Label>
                 <Textarea
                   id="desc"
+                  name="description"
                   rows={4}
+                  autoComplete="off"
                   value={values.description}
                   onChange={(e) => set('description', e.target.value)}
-                  placeholder={t('Description détaillée du bien...')}
+                  placeholder={t('Description détaillée du bien…')}
                 />
               </div>
             </Group>
@@ -411,14 +575,17 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   <Label htmlFor="price">{t('Prix (FCFA)')} *</Label>
                   <Input
                     id="price"
+                    name="price"
+                    type="text"
                     inputMode="numeric"
+                    autoComplete="off"
                     value={formatFcfa(values.price)}
                     onChange={(e) => set('price', e.target.value.replace(/\D/g, ''))}
                     placeholder="150 000"
                     required
                   />
                   {pricePreview && (
-                    <p className="mt-1.5 text-xs font-medium text-primary">
+                    <p className="mt-1.5 text-xs font-medium tabular-nums text-primary">
                       {pricePreview}
                     </p>
                   )}
@@ -427,7 +594,10 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   <Label htmlFor="deposit">{t('Dépôt (FCFA)')}</Label>
                   <Input
                     id="deposit"
+                    name="deposit"
+                    type="text"
                     inputMode="numeric"
+                    autoComplete="off"
                     value={formatFcfa(values.deposit)}
                     onChange={(e) => set('deposit', e.target.value.replace(/\D/g, ''))}
                     placeholder="300 000"
@@ -452,6 +622,8 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   <Label htmlFor="neighborhood">{t('Quartier')}</Label>
                   <Input
                     id="neighborhood"
+                    name="neighborhood"
+                    autoComplete="off"
                     value={values.neighborhood}
                     onChange={(e) => set('neighborhood', e.target.value)}
                     placeholder="Bastos"
@@ -461,6 +633,8 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   <Label htmlFor="address">{t('Adresse')}</Label>
                   <Input
                     id="address"
+                    name="address"
+                    autoComplete="off"
                     value={values.address}
                     onChange={(e) => set('address', e.target.value)}
                     placeholder="Rue 1.814"
@@ -485,8 +659,10 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   <Label htmlFor="surface">{t('Surface (m²)')}</Label>
                   <Input
                     id="surface"
+                    name="surface"
                     type="number"
                     inputMode="numeric"
+                    autoComplete="off"
                     min="0"
                     step="1"
                     value={values.surface}
@@ -507,13 +683,13 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   )}
                 >
                   {uploadingImages ? (
-                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
                   ) : (
-                    <ImagePlus className="size-6 text-primary" />
+                    <ImagePlus className="size-6 text-primary" aria-hidden="true" />
                   )}
                   <span className="text-sm font-semibold">
                     {uploadingImages
-                      ? t('Téléversement des médias...')
+                      ? t('Téléversement des médias…')
                       : tr('Ajouter des photos ou des vidéos', 'Add photos or videos')}
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -522,6 +698,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   </span>
                   <input
                     id="property-images"
+                    name="property-images"
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"
                     multiple
@@ -533,71 +710,104 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
               </div>
 
               {values.images.length > 0 && (
-                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                  {values.images.map((path, index) => (
-                    <div
-                      key={`${path}-${index}`}
-                      className="group relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-black/5"
-                    >
-                      {isVideoMediaPath(path) ? (
-                        <>
-                          <video
-                            src={getPublicMediaUrl(path)}
-                            muted
-                            playsInline
-                            preload="none"
-                            className="size-full object-cover"
-                          />
-                          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white">
-                            <Play className="size-3" />
-                            {t('Vidéo')}
-                          </span>
-                        </>
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={getPublicMediaUrl(path)}
-                          alt={t('Image du bien')}
-                          className="size-full object-cover"
-                        />
-                      )}
-                      {index === 0 && (
-                        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                          {tr('Couverture', 'Cover')}
-                        </span>
-                      )}
-                      <div className="absolute right-1.5 top-1.5 flex gap-1">
-                        {index > 0 && (
-                          <button
-                            type="button"
-                            aria-label={tr('Définir comme couverture', 'Set as cover')}
-                            title={tr('Définir comme couverture', 'Set as cover')}
-                            onClick={() => setCover(path)}
-                            // NO backdrop-blur here: nested backdrop-filter inside the
-                            // dialog (which already sits on a blurred overlay) makes
-                            // Chromium paint the whole dialog blank.
-                            className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80"
+                <ul className="divide-y rounded-xl border border-input bg-card">
+                  {values.images.map((path, index) => {
+                    const isVideo = isVideoMediaPath(path)
+                    const mediaUrl = getPublicMediaUrl(path)
+
+                    return (
+                      <li
+                        key={`${path}-${index}`}
+                        className="flex items-center gap-3 px-3 py-2.5"
+                      >
+                        {/* Thumbnail preview */}
+                        <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                          {isVideo ? (
+                            <>
+                              <video
+                                src={mediaUrl}
+                                muted
+                                playsInline
+                                preload="metadata"
+                                className="size-full object-cover"
+                              />
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                <Play className="size-4 fill-white text-white" />
+                              </span>
+                            </>
+                          ) : (
+                            <Image
+                              fill
+                              unoptimized
+                              sizes="56px"
+                              src={mediaUrl}
+                              alt={`${isVideo ? 'Vidéo' : 'Image'} ${index + 1}`}
+                              className="object-cover"
+                            />
+                          )}
+                          {index === 0 && (
+                            <span className="absolute inset-x-0 bottom-0 bg-primary/90 px-1 py-0.5 text-center text-[9px] font-bold uppercase tracking-wide text-primary-foreground">
+                              {tr('Cover', 'Cover')}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Label + index */}
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5 text-sm">
+                          <span
+                            className={cn(
+                              'inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums',
+                              index === 0
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-secondary text-secondary-foreground'
+                            )}
                           >
-                            <Star className="size-3.5" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          aria-label={t('Retirer cette image')}
-                          onClick={() =>
-                            set(
-                              'images',
-                              values.images.filter((_, i) => i !== index)
-                            )
-                          }
-                          className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-destructive"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 truncate font-medium text-foreground">
+                            {mediaLabel(path, index)}
+                          </span>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex shrink-0 items-center gap-1">
+                          {index > 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 px-2 text-xs"
+                              onClick={() =>
+                                set('images', [
+                                  path,
+                                  ...values.images.filter((_, i) => i !== index),
+                                ])
+                              }
+                              title={tr('Définir comme couverture', 'Set as cover')}
+                            >
+                              {tr('Couverture', 'Cover')}
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-destructive hover:text-destructive"
+                            aria-label={t('Retirer cette image')}
+                            onClick={() =>
+                              set(
+                                'images',
+                                values.images.filter((_, i) => i !== index)
+                              )
+                            }
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
             </Group>
 
@@ -613,7 +823,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                 />
               </div>
               <div className="flex items-center justify-between gap-4 rounded-xl bg-card px-4 py-3">
-                <div>
+                <div className="min-w-0">
                   <Label htmlFor="featured" className="mb-0 text-sm text-foreground">
                     {t('Coup de cœur')}
                   </Label>
@@ -633,27 +843,31 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
             </Group>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 shrink-0 border-t bg-background px-6 py-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-full px-6"
-              onClick={() => handleOpenChange(false)}
-              disabled={busy}
-            >
-              {t('Annuler')}
-            </Button>
-            <Button
-              type="submit"
-              className="h-11 rounded-full px-7 font-semibold"
-              disabled={busy}
-            >
-              {busy && <Loader2 className="size-4 animate-spin" />}
-              {t(initial?.id ? 'Enregistrer' : 'Créer')}
-            </Button>
-          </DialogFooter>
+          {/* Sticky footer */}
+          <footer className="shrink-0 border-t bg-background px-6 py-4">
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-full px-6"
+                onClick={requestClose}
+                disabled={busy}
+              >
+                {t('Annuler')}
+              </Button>
+              <Button
+                type="submit"
+                className="h-11 rounded-full px-7 font-semibold"
+                disabled={busy}
+              >
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {t(initial?.id ? 'Enregistrer' : 'Créer')}
+              </Button>
+            </div>
+          </footer>
         </form>
-      </DialogContent>
-    </Dialog>
+      </section>
+    </>,
+    document.body
   )
 }

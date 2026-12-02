@@ -1,9 +1,12 @@
+// src/lib/site-settings.ts
 export interface PublicSiteSettings {
   contactName: string
   contactEmail: string
   contactPhone: string
   contactAddress: string
   contactWhatsapp: string
+  /** Storage path inside the property-media bucket ('' = use the default icon). */
+  logoPath: string
   socialFacebook: string
   socialInstagram: string
   socialTwitter: string
@@ -18,6 +21,7 @@ export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   contactPhone: '+237 6 99 00 00 00',
   contactAddress: 'Boulevard de la Liberté, Douala',
   contactWhatsapp: '',
+  logoPath: '',
   socialFacebook: '',
   socialInstagram: '',
   socialTwitter: '',
@@ -26,10 +30,6 @@ export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   socialTiktok: '',
 }
 
-/**
- * Social networks that have a configured URL. Used by the footer and the
- * home view to render icons in a stable order.
- */
 export const SOCIAL_NETWORKS = [
   { key: 'socialFacebook',  label: 'Facebook',  icon: 'facebook'  },
   { key: 'socialInstagram', label: 'Instagram', icon: 'instagram' },

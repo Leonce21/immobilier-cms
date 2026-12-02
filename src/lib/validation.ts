@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { REQUEST_STATUSES } from '@/lib/constants'
 import { PROPERTY_STATUS_VALUES } from '@/lib/property-status'
+import { toWhatsappDigits } from '@/lib/whatsapp'
 
 const isAllowedValue = (value: string, values: readonly { value: string }[]) =>
   values.some((item) => item.value === value)
@@ -95,31 +96,50 @@ const optionalUrl = z
   .refine((value) => value === '' || /^https?:\/\//.test(value), 'Doit être une URL http(s)')
   .default('')
 
-export const siteSettingsSchema = z.object({
-  contactName: z.string().trim().min(1).max(120),
-  contactEmail: z.string().trim().email().max(254),
-  contactPhone: z.string().trim().min(5).max(40),
-  contactAddress: z.string().trim().max(300),
-  contactWhatsapp: optionalPhone,
-  notificationEmail: optionalEmail,
-  notificationPhone: optionalPhone,
-  emailNotificationsEnabled: z.boolean(),
-  smsNotificationsEnabled: z.boolean(),
-  resendFrom: optionalEmail,
-  resendApiKey: z.string().trim().max(1000).optional(),
-  clearResendApiKey: z.boolean().default(false),
-  relaykolaApiKey: z.string().trim().max(1000).optional(),
-  clearRelaykolaApiKey: z.boolean().default(false),
-  brevoApiKey: z.string().trim().max(1000).optional(),
-  clearBrevoApiKey: z.boolean().default(false),
-  emailProvider: z.enum(['supabase', 'resend', 'brevo']).default('resend'),
-  socialFacebook: optionalUrl,
-  socialInstagram: optionalUrl,
-  socialTwitter: optionalUrl,
-  socialLinkedin: optionalUrl,
-  socialYoutube: optionalUrl,
-  socialTiktok: optionalUrl,
-})
+const logoImagePath = z
+  .string()
+  .max(80)
+  .regex(/^branding\/[0-9a-f-]+\.(jpg|png|webp|avif)$/i)
+
+export const siteSettingsSchema = z
+  .object({
+    contactName: z.string().trim().min(1).max(120),
+    contactEmail: z.string().trim().email().max(254),
+    contactPhone: z.string().trim().min(5).max(40),
+    contactAddress: z.string().trim().max(300),
+    contactWhatsapp: optionalPhone,
+    logoPath: logoImagePath.or(z.literal('')).default(''),
+    notificationEmail: optionalEmail,
+    notificationWhatsapp: optionalPhone,
+    emailNotificationsEnabled: z.boolean(),
+    whatsappNotificationsEnabled: z.boolean(),
+    socialFacebook: optionalUrl,
+    socialInstagram: optionalUrl,
+    socialTwitter: optionalUrl,
+    socialLinkedin: optionalUrl,
+    socialYoutube: optionalUrl,
+    socialTiktok: optionalUrl,
+  })
+  .superRefine((value, ctx) => {
+    if (value.emailNotificationsEnabled && !value.notificationEmail) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['notificationEmail'],
+        message: 'Adresse requise pour activer les alertes e-mail.',
+      })
+    }
+    const digits = toWhatsappDigits(value.notificationWhatsapp)
+    if (
+      (value.whatsappNotificationsEnabled || value.notificationWhatsapp !== '') &&
+      !digits
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['notificationWhatsapp'],
+        message: 'Numéro WhatsApp invalide.',
+      })
+    }
+  })
 
 export async function parseRequestBody<Schema extends z.ZodType>(
   request: Request,

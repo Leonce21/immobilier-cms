@@ -1,28 +1,27 @@
+// src/views/admin/admin-dashboard-view.tsx
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
   Inbox,
-  Loader2,
-  Mail,
   Newspaper,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { enUS, fr } from 'date-fns/locale'
-import { toast } from 'sonner'
 import { AdminTopbar } from '@/components/admin/admin-topbar'
 import { StatsCard } from '@/components/admin/stats-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { REQUEST_STATUS_LABELS, MESSAGE_STATUS_LABELS } from '@/lib/constants'
+import { REQUEST_STATUS_LABELS } from '@/lib/constants'
 import { fetchApiJson } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
 import { formatDateTime } from '@/lib/utils'
+import { useAuth } from '@/components/providers/providers'
 import { useAppStore, type Locale, type View } from '@/store/app-store'
 
 interface Stats {
@@ -30,8 +29,6 @@ interface Stats {
   requests: number
   pendingRequests: number
   news: number
-  messages: number
-  unreadMessages: number
 }
 
 interface RequestItem {
@@ -45,31 +42,12 @@ interface RequestItem {
   property?: { title: string; id: string } | null
 }
 
-interface MessageItem {
-  id: string
-  name: string
-  email: string
-  subject: string
-  message: string
-  readAt: string | null
-  createdAt: string
-}
-
-interface MarkReadContext {
-  previousMessages: MessageItem[] | undefined
-  previousStats: Stats | undefined
-}
-
 async function fetchStats() {
   return fetchApiJson<Stats>('/api/stats')
 }
 
 async function fetchRequests() {
   return fetchApiJson<RequestItem[]>('/api/requests')
-}
-
-async function fetchMessages() {
-  return fetchApiJson<MessageItem[]>('/api/messages')
 }
 
 function getInitials(name: string, locale: Locale) {
@@ -79,7 +57,9 @@ function getInitials(name: string, locale: Locale) {
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
-      .map((part) => part[0]?.toLocaleUpperCase(locale === 'fr' ? 'fr-FR' : 'en-US'))
+      .map((part) =>
+        part[0]?.toLocaleUpperCase(locale === 'fr' ? 'fr-FR' : 'en-US')
+      )
       .join('') || '·'
   )
 }
@@ -87,7 +67,6 @@ function getInitials(name: string, locale: Locale) {
 function getRelativeTime(date: string, locale: Locale) {
   const parsedDate = new Date(date)
   if (Number.isNaN(parsedDate.getTime())) return null
-
   return formatDistanceToNow(parsedDate, {
     addSuffix: true,
     locale: locale === 'fr' ? fr : enUS,
@@ -101,9 +80,6 @@ function requestStatusClass(status: string) {
   if (status === 'CONTACTED') {
     return 'border-transparent bg-primary/10 text-primary dark:bg-primary/20'
   }
-  if (status === 'CLOSED') {
-    return 'border-transparent bg-muted text-muted-foreground'
-  }
   return 'border-transparent bg-muted text-muted-foreground'
 }
 
@@ -115,7 +91,6 @@ function RequestStatusBadge({
   t: (text: string) => string
 }) {
   const label = REQUEST_STATUS_LABELS[status] ?? 'Statut inconnu'
-
   return <Badge className={requestStatusClass(status)}>{t(label)}</Badge>
 }
 
@@ -123,11 +98,8 @@ function LoadingRows() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 3 }, (_, index) => (
-        <div
-          key={index}
-          className="flex items-center gap-3 rounded-xl border p-3"
-        >
-          <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+        <div key={index} className="flex items-center gap-3 rounded-xl border p-3">
+          <Skeleton className="size-10 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1 space-y-2">
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-3/5" />
@@ -154,12 +126,7 @@ function ErrorState({
       className="flex flex-col items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-sm text-destructive">{message}</p>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onRetry}
-        className="h-10 rounded-xl"
-      >
+      <Button type="button" variant="outline" onClick={onRetry} className="h-10 rounded-xl">
         {retryLabel}
       </Button>
     </div>
@@ -168,8 +135,9 @@ function ErrorState({
 
 export function AdminDashboardView() {
   const { t, locale } = useTranslation()
+  const { user } = useAuth()
   const setView = useAppStore((state) => state.setView)
-  const queryClient = useQueryClient()
+
   const statsQ = useQuery<Stats>({
     queryKey: ['stats'],
     queryFn: fetchStats,
@@ -180,95 +148,33 @@ export function AdminDashboardView() {
     queryKey: ['requests'],
     queryFn: fetchRequests,
   })
-  const messagesQ = useQuery<MessageItem[]>({
-    queryKey: ['messages'],
-    queryFn: fetchMessages,
-  })
 
   const requests = reqQ.data ?? []
-  const pendingRequests = requests.filter(
-    (request) => request.status === 'PENDING'
-  )
+  const pendingRequests = requests.filter((r) => r.status === 'PENDING')
   const recent = requests.slice(0, 5)
-  const messages = messagesQ.data ?? []
-  const unreadMessages = messages.filter((message) => message.readAt === null)
-  const pendingRequestCount =
-    statsQ.data?.pendingRequests ?? pendingRequests.length
-  const unreadMessageCount =
-    statsQ.data?.unreadMessages ?? unreadMessages.length
-
-  const markMessageRead = useMutation<
-    MessageItem,
-    Error,
-    string,
-    MarkReadContext
-  >({
-    mutationFn: (id) =>
-      fetchApiJson<MessageItem>(`/api/messages/${id}`, { method: 'PATCH' }),
-    onMutate: async (id) => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: ['messages'] }),
-        queryClient.cancelQueries({ queryKey: ['stats'] }),
-      ])
-      const previousMessages =
-        queryClient.getQueryData<MessageItem[]>(['messages'])
-      const previousStats = queryClient.getQueryData<Stats>(['stats'])
-      const wasUnread =
-        previousMessages?.some(
-          (message) => message.id === id && message.readAt === null
-        ) ?? false
-
-      queryClient.setQueryData<MessageItem[]>(['messages'], (current) =>
-        current?.map((message) =>
-          message.id === id
-            ? { ...message, readAt: new Date().toISOString() }
-            : message
-        )
-      )
-      queryClient.setQueryData<Stats>(['stats'], (current) =>
-        current && wasUnread
-          ? {
-              ...current,
-              unreadMessages: Math.max(0, current.unreadMessages - 1),
-            }
-          : current
-      )
-
-      return { previousMessages, previousStats }
-    },
-    onError: (error, _id, context) => {
-      if (context?.previousMessages !== undefined) {
-        queryClient.setQueryData(['messages'], context.previousMessages)
-      }
-      if (context?.previousStats !== undefined) {
-        queryClient.setQueryData(['stats'], context.previousStats)
-      }
-      toast.error(
-        error instanceof Error
-          ? t(error.message)
-          : t('Une erreur est survenue.')
-      )
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['messages'] })
-      void queryClient.invalidateQueries({ queryKey: ['stats'] })
-      toast.success(t('Message marqué comme lu.'))
-      setView('admin-messages')
-    },
-  })
+  const pendingRequestCount = statsQ.data?.pendingRequests ?? pendingRequests.length
 
   const goTo = (view: View) => () => setView(view)
   const fullDate = (date: string) => formatDateTime(date, locale)
   const relativeTime = (date: string) =>
     getRelativeTime(date, locale) ?? t('Date inconnue')
 
+  const userName =
+    user?.user_metadata?.name?.trim() ||
+    user?.email?.split('@')[0] ||
+    t('Administrateur')
+  const hour = new Date().getHours()
+  const greeting = hour < 18 ? t('Bonjour') : t('Bonsoir')
+  const rawDate = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
+  const todayLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1)
+
   const noPendingItems =
-    !reqQ.isLoading &&
-    !messagesQ.isLoading &&
-    !reqQ.isError &&
-    !messagesQ.isError &&
-    pendingRequests.length === 0 &&
-    unreadMessages.length === 0
+    !reqQ.isLoading && !reqQ.isError && pendingRequests.length === 0
 
   return (
     <div>
@@ -276,7 +182,8 @@ export function AdminDashboardView() {
         title="Tableau de bord"
         subtitle="Vue d'ensemble de l'activité immobilière"
       />
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-8">
+
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 md:px-8">
         {statsQ.isError && (
           <ErrorState
             message={t('Impossible de charger les statistiques.')}
@@ -285,7 +192,43 @@ export function AdminDashboardView() {
           />
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Greeting band */}
+        <section className="relative overflow-hidden rounded-3xl bg-card p-6 shadow-sm ring-1 ring-black/5 dark:ring-white/10 sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-primary/10 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 left-1/3 size-56 rounded-full bg-amber-400/10 blur-3xl"
+          />
+          <div className="relative flex flex-wrap items-end justify-between gap-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                {todayLabel}
+              </p>
+              <h2 className="mt-2 font-display text-2xl tracking-tight sm:text-3xl">
+                {greeting}, {userName}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t('Voici l’activité de votre agence aujourd’hui.')}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                className="rounded-full"
+                onClick={goTo('admin-requests')}
+              >
+                <Inbox className="size-4" />
+                {t('Demandes')}
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* KPIs */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatsCard
             label={t('Biens')}
             value={statsQ.data?.properties ?? '—'}
@@ -293,7 +236,7 @@ export function AdminDashboardView() {
             icon={Building2}
             loading={statsQ.isLoading}
             onClick={goTo('admin-properties')}
-            iconClassName="bg-primary/10 text-primary"
+            iconClassName="bg-gradient-to-br from-blue-500 to-blue-700 text-white"
           />
           <StatsCard
             label={t('Demandes')}
@@ -305,7 +248,7 @@ export function AdminDashboardView() {
             icon={Inbox}
             loading={statsQ.isLoading}
             onClick={goTo('admin-requests')}
-            iconClassName="bg-amber-500/15 text-amber-800 dark:text-amber-300"
+            iconClassName="bg-gradient-to-br from-amber-400 to-orange-500 text-white"
           />
           <StatsCard
             label={t('Articles')}
@@ -314,185 +257,95 @@ export function AdminDashboardView() {
             icon={Newspaper}
             loading={statsQ.isLoading}
             onClick={goTo('admin-news')}
-            iconClassName="bg-secondary text-secondary-foreground"
-          />
-          <StatsCard
-            label={t('Messages')}
-            value={statsQ.data?.messages ?? '—'}
-            hint={t('{count} non lus').replace(
-              '{count}',
-              String(unreadMessageCount)
-            )}
-            icon={Mail}
-            loading={statsQ.isLoading}
-            onClick={goTo('admin-messages')}
-            iconClassName="bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+            iconClassName="bg-gradient-to-br from-violet-500 to-purple-700 text-white"
           />
         </div>
 
-        <section aria-labelledby="dashboard-todo-title" className="space-y-3">
+        {/* To process */}
+        <section aria-labelledby="dashboard-todo-title" className="space-y-4">
           <h2
             id="dashboard-todo-title"
             className="text-lg font-semibold tracking-tight"
           >
             {t('À traiter')}
           </h2>
-
           {noPendingItems ? (
-            <Card className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-2xl p-6 text-center shadow-sm">
-              <CheckCircle2 className="h-7 w-7 text-primary" aria-hidden="true" />
+            <Card className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-2xl border-0 p-6 text-center shadow-sm ring-1 ring-black/5 dark:ring-white/10">
+              <CheckCircle2 className="size-7 text-primary" aria-hidden="true" />
               <p className="font-medium">{t('Tout est à jour')}</p>
             </Card>
-          ) : reqQ.isLoading || messagesQ.isLoading ? (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card className="space-y-4 rounded-2xl p-5 shadow-sm">
-                <Skeleton className="h-5 w-40" />
-                <LoadingRows />
-              </Card>
-              <Card className="space-y-4 rounded-2xl p-5 shadow-sm">
-                <Skeleton className="h-5 w-36" />
-                <LoadingRows />
-              </Card>
-            </div>
+          ) : reqQ.isLoading ? (
+            <Card className="space-y-4 rounded-2xl border-0 p-5 shadow-sm ring-1 ring-black/5 dark:ring-white/10">
+              <Skeleton className="h-5 w-40" />
+              <LoadingRows />
+            </Card>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card className="h-full rounded-2xl p-5 shadow-sm">
-                <div className="mb-4 flex items-center justify-between gap-3">
+            <Card className="space-y-4 rounded-2xl border-0 p-5 shadow-sm ring-1 ring-black/5 dark:ring-white/10">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                    <Inbox className="size-4" />
+                  </span>
                   <h3 className="font-semibold">{t('Demandes en attente')}</h3>
-                  <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">
-                    {pendingRequestCount}
-                  </span>
                 </div>
-                {reqQ.isError && !reqQ.data ? (
-                  <ErrorState
-                    message={t('Impossible de charger les demandes.')}
-                    retryLabel={t('Réessayer')}
-                    onRetry={() => void reqQ.refetch()}
-                  />
-                ) : pendingRequests.length === 0 ? (
-                  <p className="py-2 text-sm text-muted-foreground">
-                    {t('Aucune demande en attente.')}
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {pendingRequests.slice(0, 3).map((request) => (
-                      <li
-                        key={request.id}
-                        className="flex min-w-0 items-center gap-3 rounded-xl border p-3"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                          {getInitials(request.name, locale)}
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold tabular-nums text-amber-900 dark:text-amber-200">
+                  {pendingRequestCount}
+                </span>
+              </div>
+              {reqQ.isError && !reqQ.data ? (
+                <ErrorState
+                  message={t('Impossible de charger les demandes.')}
+                  retryLabel={t('Réessayer')}
+                  onRetry={() => void reqQ.refetch()}
+                />
+              ) : pendingRequests.length === 0 ? (
+                <p className="py-2 text-sm text-muted-foreground">
+                  {t('Aucune demande en attente.')}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {pendingRequests.slice(0, 3).map((request) => (
+                    <li
+                      key={request.id}
+                      className="flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/40 motion-reduce:transition-none"
+                    >
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        {getInitials(request.name, locale)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">
+                          {request.name}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">
-                            {request.name}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {request.property?.title ?? t('Demande générale')}
-                          </div>
-                          <time
-                            dateTime={request.createdAt}
-                            title={fullDate(request.createdAt)}
-                            className="mt-1 block text-[11px] text-muted-foreground"
-                          >
-                            {relativeTime(request.createdAt)}
-                          </time>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {request.property?.title ?? t('Demande générale')}
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={goTo('admin-requests')}
-                          className="h-10 shrink-0 rounded-xl px-3"
+                        <time
+                          dateTime={request.createdAt}
+                          title={fullDate(request.createdAt)}
+                          className="mt-1 block text-[11px] text-muted-foreground"
                         >
-                          {t('Ouvrir')}
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-
-              <Card className="h-full rounded-2xl p-5 shadow-sm">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">{t('Messages non lus')}</h3>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    {unreadMessageCount}
-                  </span>
-                </div>
-                {messagesQ.isError && !messagesQ.data ? (
-                  <ErrorState
-                    message={t('Impossible de charger les messages.')}
-                    retryLabel={t('Réessayer')}
-                    onRetry={() => void messagesQ.refetch()}
-                  />
-                ) : unreadMessages.length === 0 ? (
-                  <p className="py-2 text-sm text-muted-foreground">
-                    {t('Aucun message non lu.')}
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {unreadMessages.slice(0, 3).map((message) => (
-                      <li
-                        key={message.id}
-                        className="flex min-w-0 items-center gap-3 rounded-xl border p-3"
+                          {relativeTime(request.createdAt)}
+                        </time>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={goTo('admin-requests')}
+                        className="h-10 shrink-0 rounded-xl px-3"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                          {getInitials(message.name, locale)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-sm font-medium">
-                              {message.name}
-                            </span>
-                            <Badge className="shrink-0 border-transparent bg-primary/10 text-primary">
-                              {t(MESSAGE_STATUS_LABELS.unread)}
-                            </Badge>
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {message.subject}
-                          </div>
-                          <time
-                            dateTime={message.createdAt}
-                            title={fullDate(message.createdAt)}
-                            className="mt-1 block text-[11px] text-muted-foreground"
-                          >
-                            {relativeTime(message.createdAt)}
-                          </time>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={markMessageRead.isPending}
-                          onClick={() => markMessageRead.mutate(message.id)}
-                          className="h-10 shrink-0 rounded-xl px-3"
-                        >
-                          {markMessageRead.isPending &&
-                          markMessageRead.variables === message.id ? (
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <>
-                              {t('Ouvrir')}
-                              <ArrowRight
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            </>
-                          )}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </div>
+                        {t('Ouvrir')}
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
           )}
         </section>
 
-        <section aria-labelledby="dashboard-recent-title" className="space-y-3">
+        {/* Recent requests — timeline */}
+        <section aria-labelledby="dashboard-recent-title" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h2
               id="dashboard-recent-title"
@@ -507,24 +360,21 @@ export function AdminDashboardView() {
               className="h-10 rounded-xl text-primary"
             >
               {t('Tout voir')}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
-
           {reqQ.isLoading ? (
-            <Card className="space-y-3 rounded-2xl p-4 shadow-sm">
+            <Card className="space-y-3 rounded-2xl border-0 p-4 shadow-sm ring-1 ring-black/5 dark:ring-white/10">
               {Array.from({ length: 5 }, (_, index) => (
                 <div
                   key={index}
                   className="flex items-center gap-3 border-b pb-3 last:border-0 last:pb-0"
                 >
-                  <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+                  <Skeleton className="size-10 shrink-0 rounded-full" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <Skeleton className="h-4 w-1/3" />
                     <Skeleton className="h-3 w-1/2" />
                   </div>
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                  <Skeleton className="hidden h-3 w-16 sm:block" />
                 </div>
               ))}
             </Card>
@@ -535,8 +385,11 @@ export function AdminDashboardView() {
               onRetry={() => void reqQ.refetch()}
             />
           ) : recent.length === 0 ? (
-            <Card className="flex flex-col items-center gap-3 rounded-2xl p-8 text-center shadow-sm">
-              <Inbox className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <Card className="flex flex-col items-center gap-3 rounded-2xl border-0 p-8 text-center shadow-sm ring-1 ring-black/5 dark:ring-white/10">
+              <Inbox
+                className="size-8 text-muted-foreground"
+                aria-hidden="true"
+              />
               <p className="text-sm text-muted-foreground">
                 {t('Aucune demande pour le moment.')}
               </p>
@@ -550,38 +403,33 @@ export function AdminDashboardView() {
               </Button>
             </Card>
           ) : (
-            <Card className="rounded-2xl p-4 shadow-sm">
-              <ul className="divide-y">
-                {recent.map((request) => (
-                  <li
-                    key={request.id}
-                    className="flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                      {getInitials(request.name, locale)}
+            <ol className="relative space-y-4 before:absolute before:bottom-5 before:left-[19px] before:top-5 before:w-px before:bg-border">
+              {recent.map((request) => (
+                <li key={request.id} className="relative flex gap-4">
+                  <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-xs font-semibold text-primary ring-1 ring-border">
+                    {getInitials(request.name, locale)}
+                  </span>
+                  <div className="min-w-0 flex-1 rounded-2xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 motion-reduce:transition-none">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium">
+                        {request.name}
+                      </span>
+                      <RequestStatusBadge status={request.status} t={t} />
+                      <time
+                        dateTime={request.createdAt}
+                        title={fullDate(request.createdAt)}
+                        className="ml-auto shrink-0 text-xs text-muted-foreground"
+                      >
+                        {relativeTime(request.createdAt)}
+                      </time>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-medium">
-                          {request.name}
-                        </span>
-                        <RequestStatusBadge status={request.status} t={t} />
-                      </div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {request.property?.title ?? t('Demande générale')}
-                      </p>
-                    </div>
-                    <time
-                      dateTime={request.createdAt}
-                      title={fullDate(request.createdAt)}
-                      className="shrink-0 text-xs text-muted-foreground"
-                    >
-                      {relativeTime(request.createdAt)}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                      {request.property?.title ?? t('Demande générale')}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           )}
         </section>
       </div>

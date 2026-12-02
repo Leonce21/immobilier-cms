@@ -30,7 +30,7 @@ export function getPublicMediaUrl(path: string) {
 
 export async function uploadMediaFiles(
   files: File[],
-  folder: 'properties' | 'news'
+  folder: 'properties' | 'news' | 'branding'
 ) {
   const paths: string[] = []
   const supabase = createSupabaseBrowserClient()

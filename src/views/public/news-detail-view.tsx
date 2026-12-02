@@ -71,9 +71,12 @@ export function NewsDetailView() {
           unoptimized
           sizes="(max-width: 768px) 100vw, 768px"
           src={
-            (news.image && getPublicMediaUrl(news.image)) ||
-            'https://images.unsplash.com/photo-1484154218934-219a5f05a5b0?w=1200&q=80'
-          }
+  news.image
+    ? /^https?:\/\//i.test(news.image)
+      ? news.image
+      : getPublicMediaUrl(news.image)
+    : 'https://images.unsplash.com/photo-1484154218934-219a5f05a5b0?w=1200&q=80'
+}
           alt={news.title}
           className="object-cover"
         />

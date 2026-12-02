@@ -22,7 +22,6 @@ export type View =
   | 'admin-properties'
   | 'admin-requests'
   | 'admin-news'
-  | 'admin-messages'
   | 'admin-settings'
   | 'admin-categories'
   | 'admin-types'

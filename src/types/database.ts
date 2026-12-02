@@ -135,15 +135,11 @@ export type SiteSettingsRow = {
   contact_phone: string
   contact_address: string
   contact_whatsapp: string
+  logo_path: string
   notification_email: string
-  notification_phone: string
+  notification_whatsapp: string
   email_notifications_enabled: boolean
-  sms_notifications_enabled: boolean
-  resend_from: string
-  resend_api_key_ciphertext: string | null
-  relaykola_api_key_ciphertext: string | null
-  brevo_api_key_ciphertext: string | null
-  email_provider: 'supabase' | 'resend' | 'brevo'
+  whatsapp_notifications_enabled: boolean
   social_facebook: string
   social_instagram: string
   social_twitter: string
@@ -218,6 +214,7 @@ export type Database = {
           | 'contact_phone'
           | 'contact_address'
           | 'contact_whatsapp'
+          | 'logo_path'
           | 'social_facebook'
           | 'social_instagram'
           | 'social_twitter'

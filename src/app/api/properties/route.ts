@@ -1,10 +1,11 @@
+// src/app/api/properties/route.ts
 import { NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/auth'
 import { slugify } from '@/lib/slug'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { toPropertyDto } from '@/lib/supabase/mappers'
 import { parseRequestBody, propertySchema } from '@/lib/validation'
-import { PROPERTY_STATUS_VALUES, type PropertyStatus } from '@/lib/property-status'
+import { PROPERTY_STATUS_VALUES, visibilityForStatus } from '@/lib/property-status'
 
 function parseIntegerFilter(value: string | null) {
   if (value === null || value === '') return { valid: true, value: undefined }
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
         bathrooms: body.bathrooms,
         surface: body.surface,
         status: body.status ?? 'AVAILABLE',
+        visibility: visibilityForStatus(body.status ?? 'AVAILABLE'),
         featured: body.featured ?? false,
         images: (body.images ?? []).filter(Boolean),
       })

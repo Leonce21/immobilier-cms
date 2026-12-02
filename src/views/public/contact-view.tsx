@@ -1,3 +1,4 @@
+// src/views/public/contact-view.tsx
 'use client'
 
 import { useState, type FormEvent, type ReactNode } from 'react'
@@ -80,12 +81,28 @@ export function ContactView() {
         body: JSON.stringify({ name, email, phone, subject, message }),
       })
       if (!response.ok) throw new Error('request failed')
-      setSent(true)
+
+      const payload: { whatsappUrl?: unknown } | null = await response
+        .json()
+        .catch(() => null)
+
+      const whatsappUrl =
+        typeof payload?.whatsappUrl === 'string' ? payload.whatsappUrl : null
+
       setName('')
       setEmail('')
       setPhone('')
       setSubject('')
       setMessage('')
+
+      // WhatsApp channel ON → open chat immediately (no extra button)
+      if (whatsappUrl) {
+        window.location.assign(whatsappUrl)
+        return
+      }
+
+      // WhatsApp channel OFF → local success screen only
+      setSent(true)
     } catch {
       toast.error(t('Une erreur est survenue. Veuillez réessayer.'))
     } finally {
@@ -126,7 +143,7 @@ export function ContactView() {
               </p>
               <Button
                 variant="outline"
-                className="mt-8 h-11 rounded-full px-6"
+                className="mt-6 h-11 rounded-full px-6"
                 onClick={() => setSent(false)}
               >
                 {tr('Envoyer un autre message', 'Send another message')}

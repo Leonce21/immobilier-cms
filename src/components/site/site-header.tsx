@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { useAppStore, View } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n'
+import { BrandLogo } from '@/components/site/brand-logo'
 
 const NAV: { label: string; view: View; icon: LucideIcon }[] = [
   { label: 'Accueil', view: 'home', icon: Home },
@@ -46,9 +47,7 @@ export function SiteHeader() {
           className="flex items-center gap-2 text-left"
           aria-label="Accueil Immobilier.cm"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Building2 className="h-5 w-5" />
-          </div>
+          <BrandLogo />
           <div className="hidden sm:block">
             <div className="text-base font-bold leading-none tracking-tight">
               Immobilier<span className="text-primary">.cm</span>

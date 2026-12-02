@@ -4,6 +4,7 @@ import { Building2, Mail, MessageCircle, Phone, MapPin } from 'lucide-react'
 import { useAppStore, View } from '@/store/app-store'
 import { useSiteSettings } from '@/hooks/use-site-settings'
 import { SocialLinks } from '@/components/site/social-links'
+import { BrandLogo } from '@/components/site/brand-logo'
 import { useTranslation } from '@/lib/i18n'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -34,9 +35,7 @@ export function SiteFooter() {
               onClick={() => go('home')}
               className="flex items-center gap-2"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Building2 className="h-5 w-5" />
-              </div>
+          <BrandLogo />
               <span className="text-base font-bold">{settings.contactName}</span>
             </button>
             <p className="mt-3 text-sm text-muted-foreground max-w-xs">

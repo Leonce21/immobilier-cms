@@ -9,37 +9,17 @@ export async function GET() {
     if (!isAdminUser) {
       return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
     }
-    const [
-      properties,
-      requests,
-      news,
-      messages,
-      pendingRequests,
-      unreadMessages,
-    ] =
-      await Promise.all([
-        supabase.from('properties').select('id', { count: 'exact', head: true }),
-        supabase.from('property_requests').select('id', { count: 'exact', head: true }),
-        supabase.from('news').select('id', { count: 'exact', head: true }),
-        supabase.from('contact_messages').select('id', { count: 'exact', head: true }),
-        supabase
-          .from('property_requests')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'PENDING'),
-        supabase
-          .from('contact_messages')
-          .select('id', { count: 'exact', head: true })
-          .is('read_at', null),
-      ])
+    const [properties, requests, news, pendingRequests] = await Promise.all([
+      supabase.from('properties').select('id', { count: 'exact', head: true }),
+      supabase.from('property_requests').select('id', { count: 'exact', head: true }),
+      supabase.from('news').select('id', { count: 'exact', head: true }),
+      supabase
+        .from('property_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'PENDING'),
+    ])
 
-    const result = [
-      properties,
-      requests,
-      news,
-      messages,
-      pendingRequests,
-      unreadMessages,
-    ]
+    const result = [properties, requests, news, pendingRequests]
     const failure = result.find((item) => item.error)
     if (failure?.error) throw failure.error
 
@@ -48,8 +28,6 @@ export async function GET() {
       requests: requests.count ?? 0,
       pendingRequests: pendingRequests.count ?? 0,
       news: news.count ?? 0,
-      messages: messages.count ?? 0,
-      unreadMessages: unreadMessages.count ?? 0,
     })
   } catch (error) {
     console.error('Failed to load dashboard stats:', error)

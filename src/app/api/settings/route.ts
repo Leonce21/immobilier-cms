@@ -1,8 +1,9 @@
+// src/app/api/settings/route.ts
 import { connection, NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/auth'
+import { isEmailConfigured } from '@/lib/email'
 import {
   DEFAULT_SETTINGS_ROW,
-  encryptSettingSecret,
   getSiteSettings,
   saveSiteSettings,
   type SiteSettingsInsert,
@@ -11,35 +12,32 @@ import { parseRequestBody, siteSettingsSchema } from '@/lib/validation'
 
 export async function GET() {
   await connection()
-  const admin = await isAdmin()
   try {
-    if (!admin) {
+    if (!(await isAdmin())) {
       return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
     }
-    const settings = await getSiteSettings()
+    const s = await getSiteSettings()
     return NextResponse.json({
-      contactName: settings.contact_name,
-      contactEmail: settings.contact_email,
-      contactPhone: settings.contact_phone,
-      contactAddress: settings.contact_address,
-      contactWhatsapp: settings.contact_whatsapp,
-      notificationEmail: settings.notification_email,
-      notificationPhone: settings.notification_phone,
-      emailNotificationsEnabled: settings.email_notifications_enabled,
-      smsNotificationsEnabled: settings.sms_notifications_enabled,
-      // Expéditeur (From) partagé par tous les fournisseurs.
-      resendFrom: settings.resend_from,
-      resendApiKeyConfigured: !!settings.resend_api_key_ciphertext,
-      brevoApiKeyConfigured: !!settings.brevo_api_key_ciphertext,
-      relaykolaApiKeyConfigured: !!settings.relaykola_api_key_ciphertext,
-      supabaseEmailConfigured: !!process.env.SUPABASE_EMAIL_FUNCTION_SECRET,
-      emailProvider: settings.email_provider ?? 'resend',
-      socialFacebook: settings.social_facebook,
-      socialInstagram: settings.social_instagram,
-      socialTwitter: settings.social_twitter,
-      socialLinkedin: settings.social_linkedin,
-      socialYoutube: settings.social_youtube,
-      socialTiktok: settings.social_tiktok,
+      contactName: s.contact_name,
+      contactEmail: s.contact_email,
+      contactPhone: s.contact_phone,
+      contactAddress: s.contact_address,
+      contactWhatsapp: s.contact_whatsapp,
+      logoPath: s.logo_path ?? '',
+      notificationEmail: s.notification_email,
+      notificationWhatsapp: s.notification_whatsapp,
+      emailNotificationsEnabled: s.email_notifications_enabled,
+      whatsappNotificationsEnabled: s.whatsapp_notifications_enabled,
+      socialFacebook: s.social_facebook,
+      socialInstagram: s.social_instagram,
+      socialTwitter: s.social_twitter,
+      socialLinkedin: s.social_linkedin,
+      socialYoutube: s.social_youtube,
+      socialTiktok: s.social_tiktok,
+      // Read-only info about the .env configuration (never the secrets).
+      emailConfigured: isEmailConfigured(),
+      smtpHost: process.env.SMTP_HOST ?? '',
+      emailFrom: process.env.EMAIL_FROM ?? '',
     })
   } catch (error) {
     console.error('Failed to load site settings:', error)
@@ -57,39 +55,11 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Les paramètres sont invalides' }, { status: 400 })
     }
 
-    const current = await getSiteSettings()
-
-    const hasResendKey = body.clearResendApiKey
-      ? false
-      : !!body.resendApiKey || !!current.resend_api_key_ciphertext
-    const hasBrevoKey = body.clearBrevoApiKey
-      ? false
-      : !!body.brevoApiKey || !!current.brevo_api_key_ciphertext
-    const hasRelayKolaKey = body.clearRelaykolaApiKey
-      ? false
-      : !!body.relaykolaApiKey || !!current.relaykola_api_key_ciphertext
-
-    // Fournisseur actif : on refuse d'activer les alertes e-mail si le
-    // fournisseur choisi n'est pas utilisable (bascule manuelle).
-    const emailProviderReady =
-      (body.emailProvider === 'supabase' && !!process.env.SUPABASE_EMAIL_FUNCTION_SECRET) ||
-      (body.emailProvider === 'resend' && hasResendKey) ||
-      (body.emailProvider === 'brevo' && hasBrevoKey)
-
-    if (body.emailNotificationsEnabled && (!emailProviderReady || !body.notificationEmail)) {
+    if (body.emailNotificationsEnabled && !isEmailConfigured()) {
       return NextResponse.json(
         {
           error:
-            'Pour activer les alertes e-mail, configurez le fournisseur sélectionné et l’adresse destinataire.',
-        },
-        { status: 400 }
-      )
-    }
-    if (body.smsNotificationsEnabled && (!hasRelayKolaKey || !body.notificationPhone)) {
-      return NextResponse.json(
-        {
-          error:
-            'Pour activer les alertes SMS, configurez la clé API Relay Kola et le numéro destinataire.',
+            'Impossible d’activer les alertes e-mail : SMTP_HOST, SMTP_USER, SMTP_PASS et EMAIL_FROM doivent être définis dans .env (et sur Vercel).',
         },
         { status: 400 }
       )
@@ -102,50 +72,22 @@ export async function PUT(request: Request) {
       contact_phone: body.contactPhone,
       contact_address: body.contactAddress,
       contact_whatsapp: body.contactWhatsapp,
+      logo_path: body.logoPath,
       notification_email: body.notificationEmail,
-      notification_phone: body.notificationPhone,
+      notification_whatsapp: body.notificationWhatsapp,
       email_notifications_enabled: body.emailNotificationsEnabled,
-      sms_notifications_enabled: body.smsNotificationsEnabled,
-      resend_from: body.resendFrom,
-      resend_api_key_ciphertext: body.clearResendApiKey
-        ? null
-        : body.resendApiKey
-          ? encryptSettingSecret(body.resendApiKey)
-          : current.resend_api_key_ciphertext,
-      brevo_api_key_ciphertext: body.clearBrevoApiKey
-        ? null
-        : body.brevoApiKey
-          ? encryptSettingSecret(body.brevoApiKey)
-          : current.brevo_api_key_ciphertext,
-      relaykola_api_key_ciphertext: body.clearRelaykolaApiKey
-        ? null
-        : body.relaykolaApiKey
-          ? encryptSettingSecret(body.relaykolaApiKey)
-          : current.relaykola_api_key_ciphertext,
-      email_provider: body.emailProvider,
-      social_facebook: body.socialFacebook ?? '',
-      social_instagram: body.socialInstagram ?? '',
-      social_twitter: body.socialTwitter ?? '',
-      social_linkedin: body.socialLinkedin ?? '',
-      social_youtube: body.socialYoutube ?? '',
-      social_tiktok: body.socialTiktok ?? '',
+      whatsapp_notifications_enabled: body.whatsappNotificationsEnabled,
+      social_facebook: body.socialFacebook,
+      social_instagram: body.socialInstagram,
+      social_twitter: body.socialTwitter,
+      social_linkedin: body.socialLinkedin,
+      social_youtube: body.socialYoutube,
+      social_tiktok: body.socialTiktok,
     }
-    const saved = await saveSiteSettings(settings)
-
-    return NextResponse.json({
-      success: true,
-      emailProvider: saved.email_provider,
-      resendApiKeyConfigured: !!saved.resend_api_key_ciphertext,
-      brevoApiKeyConfigured: !!saved.brevo_api_key_ciphertext,
-      relaykolaApiKeyConfigured: !!saved.relaykola_api_key_ciphertext,
-    })
+    await saveSiteSettings(settings)
+    return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Failed to save site settings:', error)
-    const encryptionError =
-      error instanceof Error && error.message.startsWith('SETTINGS_ENCRYPTION_KEY')
-    return NextResponse.json(
-      { error: encryptionError ? error.message : 'Erreur serveur' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
   }
 }
