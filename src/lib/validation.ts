@@ -23,6 +23,7 @@ export const contactMessageSchema = z.object({
   phone: z.string().trim().max(40).optional().transform((value) => value || null),
   subject: z.string().trim().min(1).max(200),
   message: z.string().trim().min(1).max(5000),
+   website: z.string().max(200).optional(),
 })
 
 export const messageReplySchema = z.object({
@@ -36,6 +37,7 @@ export const propertyRequestSchema = z.object({
   email: z.string().trim().email().max(254),
   phone: z.string().trim().min(5).max(30),
   message: z.string().trim().min(1).max(5000),
+  website: z.string().max(200).optional(),
 })
 
 /*

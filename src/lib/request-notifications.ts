@@ -14,6 +14,7 @@ interface NewRequestNotification {
   email: string
   phone: string
   message: string
+  propertyTitle?: string | null
 }
 
 export function escapeHtml(value: string) {
@@ -58,6 +59,7 @@ function renderNewRequestTemplate(request: NewRequestNotification) {
   return shell(
     'Nouvelle demande de bien',
     `<table style="border-collapse:collapse;width:100%">
+       ${row('Bien', request.propertyTitle ?? 'Demande générale')}
        ${row('Nom', request.name)}
        ${row('E-mail', request.email)}
        ${row('Téléphone', request.phone)}
@@ -103,7 +105,7 @@ export async function sendNewRequestNotifications(request: NewRequestNotificatio
 
   const result = await sendEmail({
     to: settings.notification_email,
-    subject: `Nouvelle demande de ${request.name}`.replace(/[\r\n]+/g, ' '),
+    subject: `Nouvelle demande de ${request.name}${request.propertyTitle ? ` — ${request.propertyTitle}` : ''}`.replace(/[\r\n]+/g, ' ').slice(0, 200),
     html: renderNewRequestTemplate(request),
     replyTo: request.email,
   })

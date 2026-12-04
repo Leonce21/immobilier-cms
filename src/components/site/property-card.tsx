@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { MapPin, Bed, Bath, Maximize, ArrowRight, Play } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { Card } from '@/components/ui/card'
@@ -44,6 +45,7 @@ interface PropertyCardProps {
 export function PropertyCard({ property, className }: PropertyCardProps) {
   const { setView, setCurrentPropertyId } = useAppStore()
   const { t, locale } = useTranslation()
+  const router = useRouter()
   const isForSale = property.category === 'FOR_SALE'
 
   // Static cover only: first real image. Videos stay in the detail-page
@@ -60,9 +62,10 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
     .join(', ')
 
   const onOpen = () => {
-    setCurrentPropertyId(property.id)
-    setView('property-detail')
-  }
+  setCurrentPropertyId(property.id)
+  setView('property-detail')
+  router.push(`/biens/${property.slug}`)
+}
 
   return (
     <Card

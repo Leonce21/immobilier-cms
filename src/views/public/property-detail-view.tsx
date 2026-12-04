@@ -17,6 +17,7 @@ import {
   Phone,
   Loader2,
 } from 'lucide-react'
+import { ShareButton } from '@/components/site/share-button'
 import { useAppStore } from '@/store/app-store'
 import { PropertyGallery } from '@/components/site/property-gallery'
 import { RequestForm } from '@/components/site/request-form'
@@ -54,6 +55,7 @@ interface PropertyDetail {
   city: string
   neighborhood: string
   address: string
+  slug: string
   bedrooms: number
   bathrooms: number
   surface: number
@@ -227,6 +229,7 @@ export function PropertyDetailView() {
                 </span>
               ) : null}
             </div>
+            <ShareButton path={`/biens/${property.slug}`} title={property.title} />
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border bg-border sm:grid-cols-3">
               {attributes.map((a) => {

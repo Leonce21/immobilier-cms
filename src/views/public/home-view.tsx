@@ -8,6 +8,7 @@ import {
   Loader2,
   TrendingUp,
 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { HeroSearch } from '@/components/site/hero-search'
@@ -128,6 +129,7 @@ async function fetchNews() {
 export function HomeView() {
   const { setView, setFilters, setCurrentNewsId } = useAppStore()
   const { t } = useTranslation()
+  const router = useRouter()
   const reduceMotion = useReducedMotion()
   const featuredQ = useQuery<PropertyItem[]>({
     queryKey: ['featured'],
@@ -143,10 +145,11 @@ export function HomeView() {
   const featured = featuredQ.data ?? []
   const news = (newsQ.data ?? []).slice(0, 3)
 
-  const openNews = (id: string) => {
-    setCurrentNewsId(id)
-    setView('news-detail')
-  }
+  const openNews = (article: NewsItem) => {
+  setCurrentNewsId(article.id)
+  setView('news-detail')
+  router.push(`/actualites/${article.slug}`)
+}
 
   const revealProps = {
     initial: reduceMotion ? false : 'hidden',
@@ -431,7 +434,7 @@ export function HomeView() {
                     key={article.id}
                     variants={revealItem}
                     className="cursor-pointer"
-                    onClick={() => openNews(article.id)}
+                    onClick={() => openNews(article)}
                   >
                     <NewsCard news={article} />
                   </motion.div>

@@ -8,6 +8,7 @@ import { NewsCard, NewsItem } from '@/components/site/news-card'
 import { NewsCardSkeleton } from '@/components/site/content-skeletons'
 import { Button } from '@/components/ui/button'
 import { fetchApiJson } from '@/lib/api'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from '@/lib/i18n'
 
 async function fetchNews() {
@@ -17,19 +18,21 @@ async function fetchNews() {
 export function NewsView() {
   const { setView, setCurrentNewsId } = useAppStore()
   const { t } = useTranslation()
+  const router = useRouter()
   const { data, isLoading } = useQuery<NewsItem[]>({
     queryKey: ['news-public'],
     queryFn: fetchNews,
   })
   const news = data ?? []
   const [featured, ...rest] = news
-  const openNews = (id: string) => {
-    setCurrentNewsId(id)
-    setView('news-detail')
-  }
+  const openNews = (item: NewsItem) => {
+  setCurrentNewsId(item.id)
+  setView('news-detail')
+  router.push(`/actualites/${item.slug}`)
+}
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="mx-auto max-w-2xl text-center">
         <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           Immobilier.cm · {t('Journal')}
@@ -64,7 +67,7 @@ export function NewsView() {
         <div className="mt-12 space-y-10">
           <div
             className="cursor-pointer"
-            onClick={() => openNews(featured.id)}
+            onClick={() => openNews(featured)}
           >
             <NewsCard news={featured} variant="wide" />
           </div>
@@ -74,7 +77,7 @@ export function NewsView() {
                 <div
                   key={n.id}
                   className="cursor-pointer"
-                  onClick={() => openNews(n.id)}
+                  onClick={() => openNews(n)}
                 >
                   <NewsCard news={n} />
                 </div>

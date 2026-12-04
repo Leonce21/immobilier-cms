@@ -20,6 +20,7 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [website, setWebsite] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -38,6 +39,7 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
           propertyId: propertyId || null,
           name,
           email,
+          website,
           phone,
           message,
         }),
@@ -63,6 +65,12 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
 
   return (
     <form onSubmit={submit} className={compact ? 'space-y-3' : 'space-y-4'}>
+      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+  <label>
+    Ne pas remplir
+    <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+  </label>
+</div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="rq-name" className="text-xs">

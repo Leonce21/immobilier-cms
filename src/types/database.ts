@@ -162,7 +162,7 @@ type PropertyInsert = Omit<
 > &
   Partial<Pick<PropertyRow, 'visibility' | 'availability_date' | 'status_note' | 'status_updated_at'>>
 type NewsInsert = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>
-type PropertyRequestInsert = Omit<PropertyRequestRow, 'id' | 'created_at'>
+type PropertyRequestInsert = Omit<PropertyRequestRow, 'id' | 'created_at'> & { id?: string }
 type ContactMessageInsert = Omit<
   ContactMessageRow,
   'id' | 'created_at' | 'phone' | 'read_at' | 'replied_at' | 'reply_body'
@@ -225,7 +225,12 @@ export type Database = {
         Relationships: []
       }
     }
-    Functions: Record<string, never>
+     Functions: {
+      rate_limit_hit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: { allowed: boolean; retry_after: number }[]
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

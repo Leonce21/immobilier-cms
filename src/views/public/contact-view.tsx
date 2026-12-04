@@ -62,6 +62,7 @@ export function ContactView() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [website, setWebsite] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -78,7 +79,7 @@ export function ContactView() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, subject, message }),
+        body: JSON.stringify({ name, email, phone, subject,website, message }),
       })
       if (!response.ok) throw new Error('request failed')
 
@@ -155,6 +156,12 @@ export function ContactView() {
                 {t('Envoyez un message')}
               </h2>
               <form onSubmit={submit} className="mt-6 space-y-5">
+                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+  <label>
+    Ne pas remplir
+    <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+  </label>
+</div>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="c-name">{t('Nom')} *</Label>
