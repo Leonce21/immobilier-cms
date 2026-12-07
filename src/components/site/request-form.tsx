@@ -12,10 +12,16 @@ import { useTranslation } from '@/lib/i18n'
 interface RequestFormProps {
   propertyId?: string | null
   compact?: boolean
+  autoFocus?: boolean
   onDone?: () => void
 }
 
-export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
+export function RequestForm({
+  propertyId,
+  compact,
+  autoFocus = false,
+  onDone,
+}: RequestFormProps) {
   const { t } = useTranslation()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -46,7 +52,7 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        throw new Error(err.error || 'Erreur')
+        throw new Error(t(err.error || 'Erreur'))
       }
       toast.success(t('Votre demande a bien été envoyée. Nous vous contacterons rapidement.'))
       setName('')
@@ -56,7 +62,7 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
       onDone?.()
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Une erreur est survenue.'
+        error instanceof Error ? t(error.message) : t('Une erreur est survenue.')
       )
     } finally {
       setSubmitting(false)
@@ -78,6 +84,7 @@ export function RequestForm({ propertyId, compact, onDone }: RequestFormProps) {
           </Label>
           <Input
             id="rq-name"
+            autoFocus={autoFocus}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Jean Kamga"

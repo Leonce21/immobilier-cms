@@ -26,8 +26,10 @@ function useTaxonomy(entity: string) {
 }
 
 function toOptions(items: Item[] | undefined, fallback: LookupOption[]): LookupOption[] {
-  const rows = (items ?? []).filter((i) => i.active && i.value)
-  return rows.length ? rows.map((i) => ({ value: i.value as string, label: i.label })) : fallback
+  if (items === undefined) return fallback
+  return items
+    .filter((item): item is Item & { value: string } => item.active && !!item.value)
+    .map((item) => ({ value: item.value, label: item.label }))
 }
 
 export function useLookups() {

@@ -128,7 +128,7 @@ export async function POST(request: Request) {
         surface: body.surface,
         status: body.status ?? 'AVAILABLE',
         visibility: visibilityForStatus(body.status ?? 'AVAILABLE'),
-        featured: body.featured ?? false,
+        featured: false,
         images: (body.images ?? []).filter(Boolean),
       })
       .select('*')

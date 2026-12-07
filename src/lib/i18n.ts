@@ -17,11 +17,19 @@ const english: Record<string, string> = {
   'Prix max (FCFA)': 'Max price (XAF)',
   'Nos catégories': 'Our categories',
   'Trouvez votre type de bien': 'Find your type of property',
+  'Trouvez votre prochain': 'Find your next',
+  'chez-vous': 'home',
+  'à Yaoundé et Douala.': 'in Yaoundé and Douala.',
+  'vérifiés par notre équipe': 'verified by our team',
+  'Remise des clés': 'Key handover',
+  'accompagnée de A à Z': 'supported from start to finish',
+  '120+ biens': '120+ properties',
+  'Sans commission cachée': 'No hidden commission',
   'Quatre formules adaptées à votre situation.':
     'Four options tailored to your needs.',
   Explorer: 'Explore',
-  Sélection: 'Featured',
-  'Biens à la une': 'Featured properties',
+  Nouveautés: 'New listings',
+  'Derniers biens': 'Latest properties',
   'Voir tous les biens': 'View all properties',
   'Nos services': 'Our services',
   'Un accompagnement complet': 'Complete support',
@@ -38,7 +46,9 @@ const english: Record<string, string> = {
   'Actualités immobilières': 'Real estate news',
   'Aucun article pour le moment.': 'No articles yet.',
   'Lire l’article': 'Read article',
-  'Aucun bien à la une pour le moment.': 'No featured properties yet.',
+  Journal: 'Journal',
+  'À la une': 'Featured',
+  'Aucun bien disponible pour le moment.': 'No properties available yet.',
   'Retour à l’accueil': 'Back to home',
   'Retour aux biens': 'Back to properties',
   'Retour aux actualités': 'Back to news',
@@ -46,7 +56,6 @@ const english: Record<string, string> = {
     'Real estate tips, guides, and news from Cameroon.',
   'Bien introuvable': 'Property not found',
   'Ce bien n’est plus disponible.': 'This property is no longer available.',
-  'Coup de cœur': 'Featured',
   Surface: 'Area',
   Chambres: 'Bedrooms',
   'Salles de bain': 'Bathrooms',
@@ -57,6 +66,80 @@ const english: Record<string, string> = {
     'Send us a request and we will get back to you shortly.',
   'Faire une demande': 'Send a request',
   'Nous reviendrons vers vous sous 24h.': 'We will get back to you within 24 hours.',
+  'Fil d’Ariane': 'Breadcrumb',
+  Plus: 'More',
+  'Plus de pages': 'More pages',
+  'C’est noté.': 'Got it.',
+  'Vous serez alerté à {email} dès que ce bien redevient disponible.':
+    'We will notify {email} as soon as this property becomes available again.',
+  'Ce bien est actuellement sous offre.':
+    'This property is currently under offer.',
+  'Ce bien est actuellement loué.': 'This property is currently rented.',
+  'Ce bien a été vendu.': 'This property has been sold.',
+  'Ce bien est actuellement {status}.': 'This property is currently {status}.',
+  'Laissez votre e-mail pour être alerté dès sa remise en location ou sa remise en vente.':
+    'Enter your email to be notified when it is available for rent or sale again.',
+  'M’alerter': 'Notify me',
+  'Statut mis à jour — {count} alerte(s) envoyée(s).':
+    'Status updated — {count} alert(s) sent.',
+  '{count} bien(s) utilisent encore cette valeur. Les biens garderont l’ancienne valeur ; confirmez pour détacher cette valeur des filtres.':
+    '{count} property/properties still use this value. Listings will keep the old value; confirm to remove it from filters.',
+  'Ville (valeur stockée)': 'City (stored value)',
+  'Libellé affiché': 'Displayed label',
+  'Région (optionnel)': 'Region (optional)',
+  "Ordre d'affichage": 'Display order',
+  'Ville active': 'Active city',
+  'Code (ex. HOUSE)': 'Code (e.g. HOUSE)',
+  'Code (ex. RENT_FURNISHED)': 'Code (e.g. RENT_FURNISHED)',
+  'Code unique stocké dans les biens — ne le changez plus après création.':
+    'Unique code stored with properties — do not change it after creation.',
+  'Description (optionnel)': 'Description (optional)',
+  'Visible sur le site': 'Visible on the site',
+  'Icône (optionnel)': 'Icon (optional)',
+  Intitulé: 'Label',
+  'Prix min (FCFA)': 'Min price (XAF)',
+  'Prix max (FCFA, vide = illimité)': 'Max price (XAF, blank = unlimited)',
+  'Tranche active': 'Active range',
+  'Villes proposées dans les filtres et le formulaire des biens.':
+    'Cities offered in the filters and property form.',
+  'Types affichés dans les filtres et le formulaire des biens.':
+    'Types shown in the filters and property form.',
+  'Offres affichées dans les filtres et le formulaire des biens.':
+    'Offers shown in the filters and property form.',
+  'Tranches utilisées par les filtres de recherche du site.':
+    'Price ranges used by the site search filters.',
+  "Vue d'ensemble de l'activité immobilière":
+    'Overview of real estate activity',
+  'Sous offre': 'Under offer',
+  Archivé: 'Archived',
+  Disponibles: 'Available',
+  'Loués': 'Rented',
+  'Vendus': 'Sold',
+  Masqués: 'Hidden',
+  'En attente': 'Pending',
+  'Types de bien': 'Property types',
+  'Tranches de prix': 'Price ranges',
+  Erreur: 'Error',
+  'Erreur inconnue': 'Unknown error',
+  'Informations invalides': 'Invalid information',
+  'Les informations de la demande sont invalides':
+    'The request details are invalid.',
+  'Les informations du message sont invalides':
+    'The message details are invalid.',
+  'Les informations sont invalides': 'The information is invalid.',
+  'Filtres invalides': 'Invalid filters',
+  'Statut invalide': 'Invalid status',
+  'Demande introuvable': 'Request not found',
+  'Élément introuvable': 'Item not found',
+  'Référentiel inconnu': 'Unknown reference list',
+  'Le bien a déjà ce statut.': 'This property already has that status.',
+  'Les paramètres sont invalides': 'The settings are invalid.',
+  'SMTP non configuré dans .env.': 'SMTP is not configured in .env.',
+  'Aucune adresse de notification enregistrée.':
+    'No notification email address is saved.',
+  'Non lu': 'Unread',
+  Lu: 'Read',
+  Répondu: 'Replied',
   'Besoin d’aide ?': 'Need help?',
   'Administration': 'Administration',
   'Réseaux sociaux': 'Social media',
@@ -211,8 +294,9 @@ const english: Record<string, string> = {
   'Visitez et emménagez': 'Visit and move in',
   'Visitez le bien, finalisez votre dossier et installez-vous.':
     'Visit the property, complete your application, and move in.',
-  'Les biens à la une n’ont pas pu être chargés.':
-    'Featured properties could not be loaded.',
+  'Les biens n’ont pas pu être chargés.':
+    'Properties could not be loaded.',
+  'Bien concerné': 'Property requested',
   'Les actualités n’ont pas pu être chargées.':
     'News could not be loaded.',
   'Le bien n’a pas pu être chargé.': 'The property could not be loaded.',
@@ -331,7 +415,6 @@ const english: Record<string, string> = {
   'Dépôt (FCFA)': 'Deposit (XAF)',
   Quartier: 'Neighborhood',
   'Surface (m²)': 'Area (m²)',
-  'Coup de cœur (featured)': 'Featured property',
   'Images : 10 Mo max. Vidéos MP4/WebM : 50 Mo max.':
     'Images: 10 MB max. MP4/WebM videos: 50 MB max.',
   Vidéo: 'Video',
@@ -464,6 +547,13 @@ const english: Record<string, string> = {
   'Cette action est irréversible. Les demandes liées seront également supprimées.':
     'This action cannot be undone. Related requests will also be deleted.',
   'Statut mis à jour.': 'Status updated.',
+  'Échec du changement de statut.': 'Failed to change status.',
+  'Changer le statut': 'Change status',
+  'Remise en location prévue (optionnel)': 'Expected re-rental date (optional)',
+  'Note interne (optionnel)': 'Internal note (optional)',
+  'Notifier les personnes inscrites aux alertes':
+    'Notify people subscribed to alerts',
+  Appliquer: 'Apply',
   'Erreur lors de la mise à jour.': 'Error updating status.',
   'Demande(s) au total': 'Total request(s)',
   'ch.': 'bed.',
@@ -476,6 +566,17 @@ const english: Record<string, string> = {
   'Le bien est supprimé, mais certaines images restent dans le stockage.':
     'The property was deleted, but some images remain in storage.',
   'Erreur lors de la suppression.': 'Error deleting.',
+  'Échec de la suppression.': 'Could not delete.',
+  'Élément supprimé.': 'Item deleted.',
+  Nouveau: 'New',
+  'Aucun élément pour le moment.': 'No items yet.',
+  Libellé: 'Label',
+  Ordre: 'Order',
+  Code: 'Code',
+  'Supprimer cet élément ?': 'Delete this item?',
+  'Cette action est définitive.': 'This action is irreversible.',
+  'Supprimer quand même': 'Delete anyway',
+  'Suivez-nous': 'Follow us',
   'L’article est supprimé, mais son image reste dans le stockage.':
     'The article was deleted, but its image remains in storage.',
   'Le lien de confirmation est invalide ou a expiré.':
@@ -532,6 +633,14 @@ Partager: 'Share',
   "Modifier l'article": 'Edit article',
   'Rédigez un article d’actualité immobilière.':
     'Write a real estate news article.',
+  Lien: 'Link',
+  Écrire: 'Write',
+  Aperçu: 'Preview',
+  'Rien à prévisualiser pour le moment.': 'Nothing to preview yet.',
+  'Markdown : ## titre, **gras**, listes, paragraphes.':
+    'Markdown: ## heading, **bold**, lists, paragraphs.',
+  'Image de couverture': 'Cover image',
+  'Choisissez une image (10 Mo maximum)': 'Choose an image (10 MB maximum)',
   'Titre de section': 'Section heading',
   'Sous-titre': 'Subheading',
   Gras: 'Bold',
@@ -580,7 +689,18 @@ Partager: 'Share',
 }
 
 export function translate(text: string, locale: Locale): string {
-  return locale === 'en' ? english[text] ?? text : text
+  if (locale !== 'en') return text
+  if (english[text]) return english[text]
+
+  const rateLimit = text.match(/^Trop de requêtes\. Réessayez dans (\d+) s\.$/)
+  if (rateLimit) {
+    return `Too many requests. Please try again in ${rateLimit[1]} seconds.`
+  }
+
+  const duplicateValue = text.match(/^La valeur « (.+) » existe déjà\.$/)
+  if (duplicateValue) return `The value “${duplicateValue[1]}” already exists.`
+
+  return text
 }
 
 export function useTranslation() {

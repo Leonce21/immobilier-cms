@@ -63,7 +63,10 @@ export function PropertyStatusDialog({
       const alerts = typeof payload?.alertsSent === 'number' ? payload.alertsSent : 0
       toast.success(
         alerts > 0
-          ? t(`Statut mis à jour — ${alerts} alerte(s) envoyée(s).`)
+          ? t('Statut mis à jour — {count} alerte(s) envoyée(s).').replace(
+              '{count}',
+              String(alerts)
+            )
           : t('Statut mis à jour.')
       )
       setOpen(false)
@@ -72,7 +75,9 @@ export function PropertyStatusDialog({
       setNote('')
       onUpdated()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('Une erreur est survenue.'))
+      toast.error(
+        error instanceof Error ? t(error.message) : t('Une erreur est survenue.')
+      )
     } finally {
       setSaving(false)
     }

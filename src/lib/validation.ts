@@ -77,7 +77,6 @@ export const propertySchema = z.object({
   bathrooms: z.coerce.number().int().min(0).max(MAX_INTEGER),
   surface: z.coerce.number().int().min(0).max(MAX_INTEGER),
   status: z.enum(PROPERTY_STATUS_VALUES).optional(),
-  featured: z.boolean().optional(),
   images: z
     .array(propertyMediaPath)
     .max(20)

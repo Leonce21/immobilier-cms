@@ -423,8 +423,29 @@ export function AdminRequestsView() {
                         {getRelativeTime(request.createdAt, locale, t)}
                       </time>
                     </span>
-                    <span className="mt-1 block truncate text-sm font-medium text-primary">
-                      {request.property?.title ?? t('Demande générale')}
+                    <span className="mt-2 block">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t(request.property ? 'Bien concerné' : 'Demande générale')}
+                      </span>
+                      {request.property && (
+                        <>
+                          <span className="mt-0.5 block truncate text-sm font-semibold text-primary">
+                            {request.property.title}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {[request.property.neighborhood, request.property.city]
+                              .map((part) => part.trim())
+                              .filter(Boolean)
+                              .join(', ')}
+                            {' · '}
+                            {formatPrice(
+                              request.property.price,
+                              request.property.category === 'FOR_SALE',
+                              locale
+                            )}
+                          </span>
+                        </>
+                      )}
                     </span>
                     <span className="mt-1 block line-clamp-2 text-sm text-muted-foreground">
                       {request.message}

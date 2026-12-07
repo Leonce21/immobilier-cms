@@ -12,7 +12,7 @@ import {
   Search,
 } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
-import { PROPERTY_TYPES, CITIES } from '@/lib/constants'
+import { useLookups } from '@/hooks/use-lookups'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -34,6 +34,7 @@ const TRUST_STATS: { value: string; fr: string; en: string }[] = [
 export function HeroSearch() {
   const { setView, setFilters } = useAppStore()
   const { t, locale } = useTranslation()
+  const { cities, types } = useLookups()
   const [city, setCity] = useState('')
   const [type, setType] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
@@ -112,7 +113,7 @@ export function HeroSearch() {
                 <Building2 className="size-4" />
               </span>
               <span className="text-left">
-                <span className="block text-sm font-semibold text-white">120+ biens</span>
+                <span className="block text-sm font-semibold text-white">{t('120+ biens')}</span>
                 <span className="block text-[11px] text-white/60">
                   {t('vérifiés par notre équipe')}
                 </span>
@@ -143,13 +144,13 @@ export function HeroSearch() {
                 {t('Ville')}
               </label>
               <Select value={city} onValueChange={(value) => setCity(value ?? '')}>
-                <SelectTrigger className="h-11 w-full rounded-xl border-0 bg-transparent px-0 text-[15px] font-medium shadow-none focus-visible:ring-0">
-                  <SelectValue placeholder={t('Toutes les villes')} />
+                <SelectTrigger className="h-11 w-full rounded-xl border-0 bg-transparent px-0 text-[15px] font-medium text-foreground shadow-none focus-visible:ring-0">
+                    <SelectValue className="text-foreground" placeholder={t('Toutes les villes')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {CITIES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {t(item)}
+                    {cities.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {t(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -162,11 +163,11 @@ export function HeroSearch() {
                 {t('Type de bien')}
               </label>
               <Select value={type} onValueChange={(value) => setType(value ?? '')}>
-                <SelectTrigger className="h-11 w-full rounded-xl border-0 bg-transparent px-0 text-[15px] font-medium shadow-none focus-visible:ring-0">
-                  <SelectValue placeholder={t('Tous les types')} />
+                <SelectTrigger className="h-11 w-full rounded-xl border-0 bg-transparent px-0 text-[15px] font-medium text-foreground shadow-none focus-visible:ring-0">
+                  <SelectValue className="text-foreground" placeholder={t('Tous les types')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {PROPERTY_TYPES.map((propertyType) => (
+                  {types.map((propertyType) => (
                     <SelectItem key={propertyType.value} value={propertyType.value}>
                       {t(propertyType.label)}
                     </SelectItem>

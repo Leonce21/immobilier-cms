@@ -1,7 +1,7 @@
 'use client'
 
-import { Suspense, useEffect, useRef } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { Suspense, useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { useAppStore, type View } from '@/store/app-store'
 import { SiteHeader } from '@/components/site/site-header'
@@ -43,17 +43,15 @@ interface AppShellProps {
 }
 
 export function AppShell({ propertyId, newsId }: AppShellProps) {
-  const router = useRouter()
   const pathname = usePathname()
   const view = useAppStore((s) => s.view)
   const currentPropertyId = useAppStore((s) => s.currentPropertyId)
   const currentNewsId = useAppStore((s) => s.currentNewsId)
-  const hasSynced = useRef(false)
-  const leaving = useRef(false)
 
-  const deepView: View | null = propertyId
+  const deepView: View | null =
+    propertyId && pathname?.startsWith('/biens/')
     ? 'property-detail'
-    : newsId
+    : newsId && pathname?.startsWith('/actualites/')
       ? 'news-detail'
       : null
 
@@ -64,43 +62,24 @@ export function AppShell({ propertyId, newsId }: AppShellProps) {
         ? currentPropertyId === propertyId
         : currentNewsId === newsId))
 
-  // Deep link (shared URL): put the SPA store into the matching view — once.
+  // Sync only while the matching deep route is active. Cache Components can
+  // preserve this shell after navigation, so props alone do not identify the
+  // active route.
   useEffect(() => {
-    if (!deepView || leaving.current) return
+    if (!deepView) return
     const state = useAppStore.getState()
     if (propertyId) state.setCurrentPropertyId(propertyId)
     if (newsId) state.setCurrentNewsId(newsId)
     if (state.view !== deepView) state.setView(deepView)
-    hasSynced.current = true
   }, [deepView, propertyId, newsId])
 
-  // User left the deep-linked view (header, back button…): leave the deep URL.
-  useEffect(() => {
-    if (!hasSynced.current || !deepView || leaving.current) return
-    if (view === deepView) return
-
-    leaving.current = true
-    // Clear detail ids so a remount on "/" cannot re-open the detail view.
-    const state = useAppStore.getState()
-    if (deepView === 'news-detail') state.setCurrentNewsId(null)
-    if (deepView === 'property-detail') state.setCurrentPropertyId(null)
-
-    // replace avoids trapping the browser back button on the stuck detail URL
-    router.replace('/')
-  }, [deepView, view, router])
-
-  // Safety: if we somehow land on "/" with a stale detail view + no deep props,
-  // keep showing the requested list view (already handled by PUBLIC_VIEWS[view]).
-
-  // When pathname is already "/", reset the leaving flag for future deep links.
-  useEffect(() => {
-    if (pathname === '/') {
-      leaving.current = false
-      hasSynced.current = false
-    }
-  }, [pathname])
-
-  const Active = PUBLIC_VIEWS[view] ?? HomeView
+  const activeView =
+    !deepView && view === 'property-detail'
+      ? 'properties'
+      : !deepView && view === 'news-detail'
+        ? 'news'
+        : view
+  const Active = PUBLIC_VIEWS[activeView] ?? HomeView
   const skeleton =
     deepView === 'property-detail' ? (
       <PropertyDetailSkeleton />

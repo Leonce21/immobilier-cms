@@ -118,8 +118,8 @@ function CategoryIcon({ kind }: { kind: 'house' | 'sofa' | 'key' | 'handshake' }
   )
 }
 
-async function fetchFeatured() {
-  return fetchApiJson<PropertyItem[]>('/api/properties/featured')
+async function fetchHomeProperties() {
+  return fetchApiJson<PropertyItem[]>('/api/properties?status=AVAILABLE')
 }
 
 async function fetchNews() {
@@ -131,9 +131,9 @@ export function HomeView() {
   const { t } = useTranslation()
   const router = useRouter()
   const reduceMotion = useReducedMotion()
-  const featuredQ = useQuery<PropertyItem[]>({
-    queryKey: ['featured'],
-    queryFn: fetchFeatured,
+  const propertiesQ = useQuery<PropertyItem[]>({
+    queryKey: ['properties', 'home'],
+    queryFn: fetchHomeProperties,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   })
@@ -142,7 +142,7 @@ export function HomeView() {
     queryFn: fetchNews,
   })
 
-  const featured = featuredQ.data ?? []
+  const properties = (propertiesQ.data ?? []).slice(0, 8)
   const news = (newsQ.data ?? []).slice(0, 3)
 
   const openNews = (article: NewsItem) => {
@@ -296,10 +296,10 @@ export function HomeView() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              {t('Sélection')}
+              {t('Nouveautés')}
             </span>
             <h2 className="mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl">
-              {t('Biens à la une')}
+              {t('Derniers biens')}
             </h2>
           </div>
           <Button
@@ -316,38 +316,38 @@ export function HomeView() {
           {...revealProps}
           className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {featuredQ.isError ? (
+          {propertiesQ.isError ? (
             <div
               className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:col-span-2 lg:col-span-4"
               role="alert"
             >
               <p className="text-sm text-muted-foreground">
-                {t('Les biens à la une n’ont pas pu être chargés.')}
+                {t('Les biens n’ont pas pu être chargés.')}
               </p>
               <Button
                 variant="outline"
-                onClick={() => void featuredQ.refetch()}
-                disabled={featuredQ.isFetching}
+                onClick={() => void propertiesQ.refetch()}
+                disabled={propertiesQ.isFetching}
               >
-                {featuredQ.isFetching && (
+                {propertiesQ.isFetching && (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 )}
                 {t('Réessayer')}
               </Button>
             </div>
-          ) : featuredQ.isLoading
+          ) : propertiesQ.isLoading
             ? Array.from({ length: 4 }, (_, index) => (
                 <PropertyCardSkeleton key={index} />
               ))
-            : featured.map((property) => (
+            : properties.map((property) => (
                 <motion.div key={property.id} variants={revealItem}>
                   <PropertyCard property={property} />
                 </motion.div>
               ))}
         </motion.div>
-        {featured.length === 0 &&
-          !featuredQ.isLoading &&
-          !featuredQ.isError && (
+        {properties.length === 0 &&
+          !propertiesQ.isLoading &&
+          !propertiesQ.isError && (
           <div className="mt-8 flex flex-col items-start gap-5 rounded-3xl border border-dashed bg-card p-6 sm:flex-row sm:items-center sm:p-8">
             <svg
               aria-hidden="true"
@@ -364,7 +364,7 @@ export function HomeView() {
             </svg>
             <div className="max-w-lg">
               <h3 className="font-display text-2xl">
-                {t('Aucun bien à la une pour le moment.')}
+                {t('Aucun bien disponible pour le moment.')}
               </h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 {t('Parcourez toutes les annonces disponibles pour trouver celle qui vous correspond.')}

@@ -27,7 +27,7 @@ interface NewsItem {
 }
 
 export function NewsDetailView() {
-  const { currentNewsId, setView } = useAppStore()
+  const { currentNewsId, setCurrentNewsId, setView } = useAppStore()
   const router = useRouter()
   const { t, locale } = useTranslation()
   const { data: news, isLoading } = useQuery({
@@ -38,6 +38,7 @@ export function NewsDetailView() {
 
   const backToNews = () => {
     setView('news')
+    setCurrentNewsId(null)
     router.replace('/')
   }
 

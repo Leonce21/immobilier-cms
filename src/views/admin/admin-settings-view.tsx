@@ -248,7 +248,7 @@ export function AdminSettingsView() {
       setUploadedLogos((current) => [...current, path])
     } catch (error) {
       console.error('Failed to upload logo:', error)
-      toast.error(error instanceof Error ? error.message : t('Le téléversement a échoué.'))
+      toast.error(error instanceof Error ? t(error.message) : t('Le téléversement a échoué.'))
     } finally {
       setUploadingLogo(false)
     }
@@ -299,7 +299,7 @@ export function AdminSettingsView() {
       setDraft(null)
       toast.success(t('Paramètres enregistrés.'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('Une erreur est survenue.'))
+      toast.error(error instanceof Error ? t(error.message) : t('Une erreur est survenue.'))
     } finally {
       setSaving(false)
     }
@@ -311,7 +311,7 @@ export function AdminSettingsView() {
       const result = await fetchApiJson<{ to: string }>('/api/settings/test-email', { method: 'POST' })
       toast.success(tr(`E-mail de test envoyé à ${result.to}.`, `Test email sent to ${result.to}.`))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('Une erreur est survenue.'))
+      toast.error(error instanceof Error ? t(error.message) : t('Une erreur est survenue.'))
     } finally {
       setTesting(false)
     }

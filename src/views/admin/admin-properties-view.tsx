@@ -48,7 +48,6 @@ interface PropertyItem {
   bathrooms: number
   surface: number
   status: string
-  featured: boolean
   images: string[]
 }
 
@@ -84,7 +83,6 @@ export function AdminPropertiesView() {
 
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ['admin-properties'] })
-    qc.invalidateQueries({ queryKey: ['featured'] })
     qc.invalidateQueries({ queryKey: ['properties'] })
     qc.invalidateQueries({ queryKey: ['property'] })
   }
@@ -110,7 +108,6 @@ export function AdminPropertiesView() {
       bathrooms: String(p.bathrooms),
       surface: String(p.surface),
       status: p.status,
-      featured: p.featured,
       images: p.images,
     })
     setDialogOpen(true)
@@ -147,16 +144,7 @@ export function AdminPropertiesView() {
     {
       key: 'title',
       header: t('Titre'),
-      cell: (p) => (
-        <div className="max-w-[260px]">
-          <div className="font-medium truncate">{p.title}</div>
-          {p.featured && (
-            <Badge className="mt-1 bg-accent text-accent-foreground" variant="outline">
-              {t('Coup de cœur')}
-            </Badge>
-          )}
-        </div>
-      ),
+      cell: (p) => <div className="max-w-[260px] truncate font-medium">{p.title}</div>,
     },
     { key: 'type', header: t('Type'), cell: (p) => t(typeLabel(p.type)) },
     {

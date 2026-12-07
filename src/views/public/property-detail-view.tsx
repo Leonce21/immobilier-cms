@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -16,6 +17,7 @@ import {
   Mail,
   Phone,
   Loader2,
+  X,
 } from 'lucide-react'
 import { ShareButton } from '@/components/site/share-button'
 import { useAppStore } from '@/store/app-store'
@@ -28,13 +30,6 @@ import { Badge } from '@/components/ui/badge'
 import { AvailabilityAlertForm } from '@/components/site/availability-alert-form'
 import { PropertyStatusBadge } from '@/components/admin/property-status-badge'
 import type { PropertyStatus } from '@/lib/property-status'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { formatPrice, formatDate } from '@/lib/utils'
 import { categoryLabel, typeLabel, statusLabel } from '@/lib/constants'
 import { fetchApiJson } from '@/lib/api'
@@ -62,13 +57,12 @@ interface PropertyDetail {
   mapsUrl?: string
   surface: number
   status: string
-  featured: boolean
   images: string[]
   createdAt: string
 }
 
 export function PropertyDetailView() {
-  const { currentPropertyId, setView } = useAppStore()
+  const { currentPropertyId, setCurrentPropertyId, setView } = useAppStore()
   const { t, locale } = useTranslation()
   const router = useRouter()
   const settings = useSiteSettings()
@@ -87,12 +81,32 @@ export function PropertyDetailView() {
     refetchOnWindowFocus: true,
   })
 
+  useEffect(() => {
+    if (!requestOpen) return
+    const previousOverflow = document.body.style.overflow
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRequestOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      previouslyFocused?.focus()
+    }
+  }, [requestOpen])
+
   const backToProperties = () => {
     setView('properties')
+    setCurrentPropertyId(null)
     router.replace('/')
   }
 
-  if (isLoading) {
+  if (!currentPropertyId || isLoading) {
     return <PropertyDetailSkeleton />
   }
 
@@ -145,9 +159,15 @@ export function PropertyDetailView() {
   const attributes = [
     { label: 'Type', value: t(typeLabel(property.type)), icon: Home },
     { label: 'Catégorie', value: t(categoryLabel(property.category)), icon: Tag },
-    { label: 'Surface', value: `${property.surface} m²`, icon: Maximize },
-    { label: 'Chambres', value: property.bedrooms || '—', icon: Bed },
-    { label: 'Salles de bain', value: property.bathrooms || '—', icon: Bath },
+    ...(property.surface > 0
+      ? [{ label: 'Surface', value: `${property.surface} m²`, icon: Maximize }]
+      : []),
+    ...(property.bedrooms > 0
+      ? [{ label: 'Chambres', value: property.bedrooms, icon: Bed }]
+      : []),
+    ...(property.bathrooms > 0
+      ? [{ label: 'Salles de bain', value: property.bathrooms, icon: Bath }]
+      : []),
     {
       label: 'Statut',
       value: t(statusLabel(property.status)),
@@ -191,7 +211,9 @@ export function PropertyDetailView() {
 
       <div className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
         <div className="min-w-0">
-          <PropertyGallery images={property.images} alt={property.title} />
+          {property.images.length > 0 && (
+            <PropertyGallery images={property.images} alt={property.title} />
+          )}
 
           <div className="mt-10">
             <div className="flex flex-wrap items-center gap-2">
@@ -201,12 +223,6 @@ export function PropertyDetailView() {
               <Badge variant="outline" className="h-6 rounded-full px-3">
                 {t(typeLabel(property.type))}
               </Badge>
-              {property.featured && (
-                <Badge className="h-6 rounded-full bg-accent px-3 text-accent-foreground">
-                  {t('Coup de cœur')}
-                </Badge>
-
-              )}
               {!available && (
                 <PropertyStatusBadge status={property.status as PropertyStatus} />
               )}
@@ -340,23 +356,49 @@ export function PropertyDetailView() {
         </div>
       </div>
 
-      <Dialog open={requestOpen} onOpenChange={setRequestOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('Faire une demande')}</DialogTitle>
-            <DialogDescription>
-              {t('Nous reviendrons vers vous sous 24h.')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-2">
+      {requestOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setRequestOpen(false)
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="request-dialog-title"
+              className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-background p-5 shadow-2xl"
+            >
+              <header className="mb-4 flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="request-dialog-title" className="text-base font-semibold">
+                    {t('Faire une demande')}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t('Nous reviendrons vers vous sous 24h.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={t('Fermer')}
+                  onClick={() => setRequestOpen(false)}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </header>
             <RequestForm
               propertyId={property.id}
               compact
+              autoFocus
               onDone={() => setRequestOpen(false)}
             />
-          </div>
-        </DialogContent>
-      </Dialog>
+            </section>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

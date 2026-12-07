@@ -1,6 +1,8 @@
 'use client'
 
 import { Mail, MessageCircle, Phone, MapPin } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAppStore, View } from '@/store/app-store'
 import { useSiteSettings } from '@/hooks/use-site-settings'
 import { SocialLinks } from '@/components/site/social-links'
@@ -19,25 +21,45 @@ const CURRENT_YEAR = new Date().getFullYear()
  *   - The contact column keeps WhatsApp only when a number is set.
  */
 export function SiteFooter() {
-  const { setView } = useAppStore()
+  const {
+    setView,
+    setCurrentPropertyId,
+    setCurrentNewsId,
+  } = useAppStore()
+  const pathname = usePathname()
+  const router = useRouter()
   const { t } = useTranslation()
   const settings = useSiteSettings()
   const whatsappNumber = settings.contactWhatsapp.replace(/\D/g, '')
 
-  const go = (v: View) => setView(v)
+  const go = (v: View) => {
+    setView(v)
+    if (pathname?.startsWith('/actualites/')) {
+      setCurrentNewsId(null)
+      router.replace('/')
+    } else if (pathname?.startsWith('/biens/')) {
+      setCurrentPropertyId(null)
+      router.replace('/')
+    }
+  }
 
   return (
     <footer className="mt-auto border-t bg-secondary/40">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 md:grid-cols-4">
           <div>
-            <button
-              onClick={() => go('home')}
+            <Link
+              href="/"
+              onClick={() => {
+                setView('home')
+                setCurrentPropertyId(null)
+                setCurrentNewsId(null)
+              }}
               className="flex items-center gap-2"
             >
-          <BrandLogo />
+              <BrandLogo />
               <span className="text-base font-bold">{settings.contactName}</span>
-            </button>
+            </Link>
             <p className="mt-3 text-sm text-muted-foreground max-w-xs">
               {t('La plateforme immobilière de référence à Yaoundé et Douala. Achetez, louez et découvrez les meilleures opportunités immobilières du Cameroun.')}
             </p>

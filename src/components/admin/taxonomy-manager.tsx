@@ -169,7 +169,7 @@ export function TaxonomyManager({
       setDialogOpen(false)
       queryClient.invalidateQueries({ queryKey: ['taxonomies', entity] })
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error) => toast.error(t(error.message)),
   })
 
   const deleteMutation = useMutation({
@@ -195,7 +195,7 @@ export function TaxonomyManager({
       fetch(`/api/taxonomies/${entity}/${deleting?.id ?? ''}`)
         .then(() => undefined)
         .catch(() => undefined)
-      toast.error(error.message)
+      toast.error(t(error.message))
       setUsageCount((current) => (current == null ? 0 : current))
     },
   })
@@ -234,7 +234,9 @@ export function TaxonomyManager({
     }
     const payload = await response.json().catch(() => null)
     if (!response.ok) {
-      toast.error(payload?.error ?? t('Échec de la suppression.'))
+      toast.error(
+        payload?.error ? t(payload.error) : t('Échec de la suppression.')
+      )
       setDeleting(null)
       return
     }
@@ -335,7 +337,7 @@ export function TaxonomyManager({
         <DialogContent className="rounded-3xl sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing ? t('Modifier l’élément') : t('Nouvel élément')}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription>{t(description)}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             {fields.map((field) => {
@@ -346,7 +348,7 @@ export function TaxonomyManager({
                     className="flex items-center justify-between rounded-xl bg-secondary/60 px-4 py-3"
                   >
                     <Label htmlFor={field.name} className="mb-0 text-sm text-foreground">
-                      {field.label}
+                      {t(field.label)}
                     </Label>
                     <Switch
                       id={field.name}
@@ -361,7 +363,7 @@ export function TaxonomyManager({
               const display = isMoney && raw !== '' ? formatFcfa(Number(raw.replace(/\D/g, ''))) : raw
               const common = {
                 id: field.name,
-                placeholder: field.placeholder,
+                placeholder: field.placeholder ? t(field.placeholder) : undefined,
                 inputMode: field.type === 'number' || isMoney ? ('numeric' as const) : undefined,
                 value: display,
                 onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -374,13 +376,13 @@ export function TaxonomyManager({
               }
               return (
                 <div key={field.name} className="space-y-1.5">
-                  <Label htmlFor={field.name}>{field.label}</Label>
+                  <Label htmlFor={field.name}>{t(field.label)}</Label>
                   {field.type === 'textarea' ? (
                     <Textarea rows={3} {...common} />
                   ) : (
                     <Input {...common} />
                   )}
-                  {field.hint ? <p className="text-xs text-muted-foreground">{field.hint}</p> : null}
+                  {field.hint ? <p className="text-xs text-muted-foreground">{t(field.hint)}</p> : null}
                 </div>
               )
             })}
@@ -407,7 +409,10 @@ export function TaxonomyManager({
             <AlertDialogTitle>{t('Supprimer cet élément ?')}</AlertDialogTitle>
             <AlertDialogDescription>
               {usageCount && usageCount > 0
-                ? t(`${usageCount} bien(s) utilisent encore cette valeur. Les biens garderont l’ancienne valeur ; confirmez pour détacher cette valeur des filtres.`)
+                ? t('{count} bien(s) utilisent encore cette valeur. Les biens garderont l’ancienne valeur ; confirmez pour détacher cette valeur des filtres.').replace(
+                    '{count}',
+                    String(usageCount)
+                  )
                 : t('Cette action est définitive.')}
             </AlertDialogDescription>
           </AlertDialogHeader>

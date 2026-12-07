@@ -132,7 +132,6 @@ export async function PUT(
       update.status_updated_at = new Date().toISOString()
       update.visibility = visibilityForStatus(body.status)
     }
-    if (body.featured !== undefined) update.featured = body.featured
     if (body.images !== undefined) update.images = body.images
     if (slug !== existing.slug) update.slug = slug
 

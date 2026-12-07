@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
 import {
   PROPERTY_TYPES,
   CATEGORIES,
@@ -62,7 +61,6 @@ export interface PropertyFormValues {
   bathrooms: string
   surface: string
   status: string
-  featured: boolean
   images: string[]
 }
 
@@ -91,7 +89,6 @@ const empty: PropertyFormValues = {
   bathrooms: '0',
   surface: '0',
   status: 'AVAILABLE',
-  featured: false,
   images: [],
 }
 
@@ -375,7 +372,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
     } catch (error) {
       console.error('Failed to upload property images:', error)
       toast.error(
-        error instanceof Error ? error.message : t('Le téléversement a échoué.')
+        error instanceof Error ? t(error.message) : t('Le téléversement a échoué.')
       )
     } finally {
       setUploadingImages(false)
@@ -400,7 +397,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
       })
       if (!response.ok) {
         const err = await response.json().catch(() => ({}))
-        throw new Error(err.error || 'Erreur')
+        throw new Error(t(err.error || 'Erreur'))
       }
 
       const retainedImages = new Set(values.images)
@@ -423,7 +420,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
       onSaved?.()
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : t('Une erreur est survenue.')
+        error instanceof Error ? t(error.message) : t('Une erreur est survenue.')
       )
     } finally {
       setSaving(false)
@@ -846,24 +843,6 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   value={values.status}
                   onChange={(value) => set('status', value)}
                   className="grid-cols-3"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-4 rounded-xl bg-card px-4 py-3">
-                <div className="min-w-0">
-                  <Label htmlFor="featured" className="mb-0 text-sm text-foreground">
-                    {t('Coup de cœur')}
-                  </Label>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {tr(
-                      'Mis en avant sur la page d’accueil.',
-                      'Highlighted on the home page.'
-                    )}
-                  </p>
-                </div>
-                <Switch
-                  id="featured"
-                  checked={values.featured}
-                  onCheckedChange={(checked) => set('featured', checked)}
                 />
               </div>
             </Group>

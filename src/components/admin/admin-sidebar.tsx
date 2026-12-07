@@ -490,7 +490,7 @@ export function AdminSidebar() {
       router.replace('/')
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : t('Une erreur est survenue.')
+        error instanceof Error ? t(error.message) : t('Une erreur est survenue.')
       )
     } finally {
       setSigningOut(false)

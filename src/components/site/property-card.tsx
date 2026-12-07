@@ -1,7 +1,7 @@
 'use client'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { MapPin, Bed, Bath, Maximize, ArrowRight, Play } from 'lucide-react'
+import { MapPin, Bed, Bath, Maximize, ArrowRight, Play, Building2 } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -32,7 +32,6 @@ export interface PropertyItem {
   bathrooms: number
   surface: number
   status: string
-  featured: boolean
   images: string[]
   createdAt: string
 }
@@ -52,9 +51,7 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
   // gallery where they play on demand — no preview <video> on the card.
   const coverPath = property.images?.find((path) => !isVideoMediaPath(path))
   const hasVideo = !!property.images?.some(isVideoMediaPath)
-  const media =
-    (coverPath && getPublicMediaUrl(coverPath)) ||
-    'https://images.unsplash.com/photo-1568605114967-8130fde4f5f5?w=800&q=80'
+  const media = coverPath ? getPublicMediaUrl(coverPath) : null
 
   const location = [property.neighborhood, property.city]
     .map((part) => part.trim())
@@ -76,25 +73,26 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
       onClick={onOpen}
     >
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Image
-          fill
-          unoptimized
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          src={media}
-          alt={property.title}
-          placeholder="blur"
-          blurDataURL={MEDIA_BLUR_DATA_URL}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-        />
+        {media ? (
+          <Image
+            fill
+            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            src={media}
+            alt={property.title}
+            placeholder="blur"
+            blurDataURL={MEDIA_BLUR_DATA_URL}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-muted text-muted-foreground">
+            <Building2 className="size-10" aria-hidden="true" />
+          </div>
+        )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <Badge className="rounded-full bg-primary text-primary-foreground shadow-sm">
             {t(categoryLabel(property.category))}
           </Badge>
-          {property.featured && (
-            <Badge className="rounded-full bg-accent text-accent-foreground shadow-sm">
-              {t('Coup de cœur')}
-            </Badge>
-          )}
         </div>
         {hasVideo && (
           <span
@@ -126,9 +124,11 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             {location}
           </div>
         </div>
-        <p className="line-clamp-2 text-sm text-muted-foreground">
-          {property.description}
-        </p>
+        {property.description.trim() && (
+          <p className="line-clamp-2 text-sm text-muted-foreground">
+            {property.description}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {property.bedrooms > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
@@ -142,10 +142,12 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
               {property.bathrooms} {t('sdb')}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
-            <Maximize className="h-3.5 w-3.5" />
-            {property.surface} m²
-          </span>
+          {property.surface > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
+              <Maximize className="h-3.5 w-3.5" />
+              {property.surface} m²
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
             {t(typeLabel(property.type))}
           </span>

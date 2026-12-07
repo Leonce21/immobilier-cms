@@ -23,7 +23,6 @@ export function toPropertyDto(row: PropertyRow) {
     bathrooms: row.bathrooms,
     surface: row.surface,
     status: row.status,
-    featured: row.featured,
     images: row.images,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

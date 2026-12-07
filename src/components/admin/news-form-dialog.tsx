@@ -169,7 +169,7 @@ export function NewsFormDialog({ open, onOpenChange, initial, onSaved }: Props) 
     } catch (error) {
       console.error('Failed to upload news image:', error)
       toast.error(
-        error instanceof Error ? error.message : t('Le téléversement a échoué.')
+        error instanceof Error ? t(error.message) : t('Le téléversement a échoué.')
       )
     } finally {
       setUploadingImage(false)
@@ -213,7 +213,7 @@ export function NewsFormDialog({ open, onOpenChange, initial, onSaved }: Props) 
       onSaved?.()
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : t('Une erreur est survenue.')
+        error instanceof Error ? t(error.message) : t('Une erreur est survenue.')
       )
     } finally {
       setSaving(false)

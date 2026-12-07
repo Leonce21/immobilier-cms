@@ -15,6 +15,7 @@ import {
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useAppStore, View } from '@/store/app-store'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,14 @@ function isNavActive(current: View, item: View) {
 
 export function SiteHeader() {
   const { theme, setTheme } = useTheme()
-  const { view, setView, locale, setLocale } = useAppStore()
+  const {
+    view,
+    setView,
+    setCurrentPropertyId,
+    setCurrentNewsId,
+    locale,
+    setLocale,
+  } = useAppStore()
   const { t } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const router = useRouter()
@@ -48,10 +56,11 @@ export function SiteHeader() {
     setView(v)
     setMobileOpen(false)
     // Leaving a deep-linked detail URL must change the route, not only the store.
-    if (
-      pathname?.startsWith('/actualites/') ||
-      pathname?.startsWith('/biens/')
-    ) {
+    if (pathname?.startsWith('/actualites/')) {
+      setCurrentNewsId(null)
+      router.replace('/')
+    } else if (pathname?.startsWith('/biens/')) {
+      setCurrentPropertyId(null)
       router.replace('/')
     }
   }
@@ -59,10 +68,16 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <button
-          onClick={() => go('home')}
+        <Link
+          href="/"
+          onClick={() => {
+            setView('home')
+            setCurrentPropertyId(null)
+            setCurrentNewsId(null)
+            setMobileOpen(false)
+          }}
           className="flex items-center gap-2 text-left"
-          aria-label="Accueil Immobilier.cm"
+          aria-label={`${t('Accueil')} Immobilier.cm`}
         >
           <BrandLogo />
           <div className="hidden sm:block">
@@ -73,7 +88,7 @@ export function SiteHeader() {
               Yaoundé & Douala
             </div>
           </div>
-        </button>
+        </Link>
 
         <nav
         aria-label={t('Navigation principale')}
@@ -112,7 +127,7 @@ export function SiteHeader() {
             variant="ghost"
             size="icon"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="Changer de thème"
+            aria-label={t('Changer de thème')}
           >
             <Sun className="h-4 w-4 dark:hidden" />
             <Moon className="h-4 w-4 hidden dark:block" />

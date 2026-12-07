@@ -24,7 +24,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const locale = useAppStore((state) => state.locale)
   const [client] = useState(() => {
     const queryCache = new QueryCache({
-      onError: (error) => toast.error(error.message),
+      onError: (error) =>
+        toast.error(translate(error.message, useAppStore.getState().locale)),
     })
 
     return new QueryClient({
