@@ -122,6 +122,7 @@ export async function POST(request: Request) {
         city: body.city,
         neighborhood: body.neighborhood,
         address: body.address,
+        maps_url: body.mapsUrl?.trim() || '',
         bedrooms: body.bedrooms,
         bathrooms: body.bathrooms,
         surface: body.surface,

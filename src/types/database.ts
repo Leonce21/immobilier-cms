@@ -13,6 +13,7 @@ export type PropertyRow = {
   city: string
   neighborhood: string
   address: string
+  maps_url: string
   bedrooms: number
   bathrooms: number
   surface: number

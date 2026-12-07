@@ -57,6 +57,7 @@ export interface PropertyFormValues {
   city: string
   neighborhood: string
   address: string
+  mapsUrl: string
   bedrooms: string
   bathrooms: string
   surface: string
@@ -85,6 +86,7 @@ const empty: PropertyFormValues = {
   city: 'Yaoundé',
   neighborhood: '',
   address: '',
+  mapsUrl: '',
   bedrooms: '0',
   bathrooms: '0',
   surface: '0',
@@ -645,6 +647,26 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   />
                 </div>
               </div>
+              <div>
+                <Label htmlFor="mapsUrl">
+                  {tr('Lien Google Maps', 'Google Maps link')}
+                </Label>
+                <Input
+                  id="mapsUrl"
+                  name="mapsUrl"
+                  type="url"
+                  autoComplete="off"
+                  value={values.mapsUrl}
+                  onChange={(e) => set('mapsUrl', e.target.value)}
+                  placeholder="https://maps.app.goo.gl/aRVZjvzbXJVi89hb8"
+                />
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {tr(
+                    'Optionnel. Collez un lien de partage Google Maps (maps.app.goo.gl ou maps.google.com).',
+                    'Optional. Paste a Google Maps share link (maps.app.goo.gl or maps.google.com).'
+                  )}
+                </p>
+              </div>
             </Group>
 
             <Group title={tr('Caractéristiques', 'Details')}>
@@ -683,7 +705,7 @@ export function PropertyFormDialog({ open, onOpenChange, initial, onSaved }: Pro
                   className={cn(
                     'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-input bg-card px-4 py-7 text-center transition-colors focus-within:border-primary hover:border-primary/60 motion-reduce:transition-none',
                     (uploadingImages || values.images.length >= MAX_MEDIA) &&
-                      'pointer-events-none opacity-50'
+                    'pointer-events-none opacity-50'
                   )}
                 >
                   {uploadingImages ? (

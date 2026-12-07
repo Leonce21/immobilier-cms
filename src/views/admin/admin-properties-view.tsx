@@ -33,6 +33,7 @@ import { removeMediaFiles } from '@/lib/media'
 import { useTranslation } from '@/lib/i18n'
 
 interface PropertyItem {
+  mapsUrl?: string
   id: string
   title: string
   description: string
@@ -104,6 +105,7 @@ export function AdminPropertiesView() {
       city: p.city,
       neighborhood: p.neighborhood,
       address: p.address,
+      mapsUrl: p.mapsUrl ?? '',
       bedrooms: String(p.bedrooms),
       bathrooms: String(p.bathrooms),
       surface: String(p.surface),

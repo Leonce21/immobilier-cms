@@ -18,6 +18,7 @@ export function toPropertyDto(row: PropertyRow) {
     city: row.city,
     neighborhood: row.neighborhood,
     address: row.address,
+    mapsUrl: row.maps_url || '',
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
     surface: row.surface,

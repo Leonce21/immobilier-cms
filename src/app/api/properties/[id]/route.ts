@@ -123,6 +123,7 @@ export async function PUT(
     if (body.city !== undefined) update.city = body.city
     if (body.neighborhood !== undefined) update.neighborhood = body.neighborhood
     if (body.address !== undefined) update.address = body.address
+    if (body.mapsUrl !== undefined) update.maps_url = body.mapsUrl.trim() || ''
     if (body.bedrooms !== undefined) update.bedrooms = body.bedrooms
     if (body.bathrooms !== undefined) update.bathrooms = body.bathrooms
     if (body.surface !== undefined) update.surface = body.surface

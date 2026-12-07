@@ -59,6 +59,20 @@ export const propertySchema = z.object({
   city: z.string().trim().min(1).max(80),
   neighborhood: z.string().max(200),
   address: z.string().max(300),
+  mapsUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (v) =>
+        v === '' ||
+        /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|maps\.google\.[a-z.]+|www\.google\.[a-z.]+\/maps)\S*$/i.test(
+          v
+        ),
+      'Lien de carte invalide (utilisez un lien Google Maps)'
+    )
+    .optional()
+    .default(''),
   bedrooms: z.coerce.number().int().min(0).max(MAX_INTEGER),
   bathrooms: z.coerce.number().int().min(0).max(MAX_INTEGER),
   surface: z.coerce.number().int().min(0).max(MAX_INTEGER),

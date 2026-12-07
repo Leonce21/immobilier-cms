@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { AppShell } from '@/components/site/app-shell'
+import { PropertyDetailSkeleton } from '@/components/site/content-skeletons'
 import { getAgencyProfile, getPropertyBySlug } from '@/lib/seo-data'
 import {
   DEFAULT_OG_IMAGE,
   buildPropertyJsonLd,
-  firstImageUrl,
   jsonLdString,
   propertyPath,
+  publicMediaUrl,
 } from '@/lib/seo'
-import { categoryLabel, typeLabel } from '@/lib/constants'
-import { formatPrice } from '@/lib/utils'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -19,13 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPropertyBySlug(slug)
   if (!p) return { title: 'Bien introuvable', robots: { index: false, follow: false } }
 
-  const where = [p.neighborhood, p.city].filter(Boolean).join(', ')
-  const title = `${p.title} — ${where}`
-  const description = (
-    p.description.replace(/\s+/g, ' ').trim() ||
-    `${typeLabel(p.type)} · ${categoryLabel(p.category)} · ${formatPrice(p.price, p.category === 'FOR_SALE', 'fr')} à ${where}`
-  ).slice(0, 160)
-  const image = firstImageUrl(p.images) ?? DEFAULT_OG_IMAGE
+  const image = p.images?.[0] ? publicMediaUrl(p.images[0]) : DEFAULT_OG_IMAGE
+  const description = (p.description || p.title).replace(/\s+/g, ' ').trim().slice(0, 160)
+  const title = p.title
 
   return {
     title,
@@ -43,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function PropertyPage({ params }: Props) {
+async function PropertyPageContent({ params }: Props) {
   const { slug } = await params
   const [property, agency] = await Promise.all([getPropertyBySlug(slug), getAgencyProfile()])
   if (!property) notFound()
@@ -52,9 +48,19 @@ export default async function PropertyPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString(buildPropertyJsonLd(property, agency)) }}
+        dangerouslySetInnerHTML={{
+          __html: jsonLdString(buildPropertyJsonLd(property, agency)),
+        }}
       />
       <AppShell propertyId={property.id} />
     </>
+  )
+}
+
+export default function PropertyPage(props: Props) {
+  return (
+    <Suspense fallback={<PropertyDetailSkeleton />}>
+      <PropertyPageContent params={props.params} />
+    </Suspense>
   )
 }

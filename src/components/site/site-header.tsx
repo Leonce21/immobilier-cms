@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { useAppStore, View } from '@/store/app-store'
 import { cn } from '@/lib/utils'
@@ -28,15 +29,31 @@ const NAV: { label: string; view: View; icon: LucideIcon }[] = [
   { label: 'Contact', view: 'contact', icon: Phone },
 ]
 
+function isNavActive(current: View, item: View) {
+  if (current === item) return true
+  if (item === 'news' && current === 'news-detail') return true
+  if (item === 'properties' && current === 'property-detail') return true
+  return false
+}
+
 export function SiteHeader() {
   const { theme, setTheme } = useTheme()
   const { view, setView, locale, setLocale } = useAppStore()
   const { t } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const router = useRouter()
+  const pathname = usePathname()
 
   const go = (v: View) => {
     setView(v)
     setMobileOpen(false)
+    // Leaving a deep-linked detail URL must change the route, not only the store.
+    if (
+      pathname?.startsWith('/actualites/') ||
+      pathname?.startsWith('/biens/')
+    ) {
+      router.replace('/')
+    }
   }
 
   return (
@@ -59,26 +76,26 @@ export function SiteHeader() {
         </button>
 
         <nav
-          aria-label={t('Navigation principale')}
-          className="hidden md:flex items-center gap-1"
-        >
-          {NAV.map((item) => {
-            const Icon = item.icon
-            const active = view === item.view
-            return (
-              <Button
-                key={item.view}
-                variant={active ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => go(item.view)}
-                className={cn(active ? 'shadow-sm' : 'text-foreground/80')}
-              >
-                <Icon className="h-4 w-4" />
-                {t(item.label)}
-              </Button>
-            )
-          })}
-        </nav>
+        aria-label={t('Navigation principale')}
+        className="hidden md:flex items-center gap-1"
+      >
+        {NAV.map((item) => {
+          const Icon = item.icon
+          const active = isNavActive(view, item.view)
+          return (
+            <Button
+              key={item.view}
+              variant={active ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => go(item.view)}
+              className={cn(active ? 'shadow-sm' : 'text-foreground/80')}
+            >
+              <Icon className="h-4 w-4" />
+              {t(item.label)}
+            </Button>
+          )
+        })}
+      </nav>
 
         <div className="flex items-center gap-2">
           <Button
@@ -125,7 +142,7 @@ export function SiteHeader() {
               return (
                 <Button
                   key={item.view}
-                  variant={view === item.view ? 'default' : 'ghost'}
+                  variant={isNavActive(view, item.view) ? 'default' : 'ghost'}
                   size="sm"
                   className="justify-start"
                   onClick={() => go(item.view)}

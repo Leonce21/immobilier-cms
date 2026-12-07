@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { ShareButton } from '@/components/site/share-button'
 import { useAppStore } from '@/store/app-store'
+import { useRouter } from 'next/navigation'
 import { PropertyGallery } from '@/components/site/property-gallery'
 import { RequestForm } from '@/components/site/request-form'
 import { PropertyDetailSkeleton } from '@/components/site/content-skeletons'
@@ -58,6 +59,7 @@ interface PropertyDetail {
   slug: string
   bedrooms: number
   bathrooms: number
+  mapsUrl?: string
   surface: number
   status: string
   featured: boolean
@@ -68,6 +70,7 @@ interface PropertyDetail {
 export function PropertyDetailView() {
   const { currentPropertyId, setView } = useAppStore()
   const { t, locale } = useTranslation()
+  const router = useRouter()
   const settings = useSiteSettings()
   const [requestOpen, setRequestOpen] = useState(false)
   const {
@@ -83,6 +86,11 @@ export function PropertyDetailView() {
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   })
+
+  const backToProperties = () => {
+    setView('properties')
+    router.replace('/')
+  }
 
   if (isLoading) {
     return <PropertyDetailSkeleton />
@@ -119,7 +127,7 @@ export function PropertyDetailView() {
         <p className="mt-1 text-sm text-muted-foreground">
           {t('Ce bien n’est plus disponible.')}
         </p>
-        <Button className="mt-4" onClick={() => setView('properties')}>
+        <Button className="mt-4" onClick={backToProperties}>
           {t('Voir tous les biens')}
         </Button>
       </div>
@@ -175,7 +183,7 @@ export function PropertyDetailView() {
         variant="ghost"
         size="sm"
         className="-ml-2 rounded-full"
-        onClick={() => setView('properties')}
+        onClick={backToProperties}
       >
         <ArrowLeft className="h-4 w-4" />
         {t('Retour aux biens')}
@@ -197,9 +205,9 @@ export function PropertyDetailView() {
                 <Badge className="h-6 rounded-full bg-accent px-3 text-accent-foreground">
                   {t('Coup de cœur')}
                 </Badge>
-                
+
               )}
-                {!available && (
+              {!available && (
                 <PropertyStatusBadge status={property.status as PropertyStatus} />
               )}
             </div>
@@ -214,6 +222,19 @@ export function PropertyDetailView() {
                 {property.address ? ` — ${property.address}` : ''}
               </span>
             </div>
+            {property.mapsUrl?.trim() ? (
+              <a
+                href={property.mapsUrl.trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                {locale === 'fr' ? 'Voir sur Google Maps' : 'View on Google Maps'}
+              </a>
+            ) : null}
+
+
 
             <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <div className="text-4xl font-semibold tracking-tight text-primary">

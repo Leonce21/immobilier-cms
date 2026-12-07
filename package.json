@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "eslint .",
-    "admin:bootstrap": "node --env-file=.env.local scripts/bootstrap-admin.mjs"
+    "admin:bootstrap": "node --env-file=.env.local scripts/bootstrap-admin.mjs",
+    "agent:visitor": "node --env-file=.env.local agent/run-agent.mjs visitor",
+"agent:admin":   "node --env-file=.env.local agent/run-agent.mjs admin",
+"agent:all":     "node --env-file=.env.local agent/run-agent.mjs all"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -76,6 +79,7 @@
     "zustand": "^5.0.6"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@tailwindcss/postcss": "^4",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
@@ -83,6 +87,7 @@
     "bun-types": "^1.3.4",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
+    "playwright": "^1.65.2",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"

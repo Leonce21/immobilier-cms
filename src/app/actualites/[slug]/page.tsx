@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { AppShell } from '@/components/site/app-shell'
+import { PublicPageSkeleton } from '@/components/site/content-skeletons'
 import { getAgencyProfile, getNewsBySlug } from '@/lib/seo-data'
 import {
   DEFAULT_OG_IMAGE,
@@ -35,10 +37,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function NewsPage({ params }: Props) {
+async function NewsPageContent({ params }: Props) {
   const { slug } = await params
   const [article, agency] = await Promise.all([getNewsBySlug(slug), getAgencyProfile()])
   if (!article) notFound()
+
   return (
     <>
       <script
@@ -47,5 +50,13 @@ export default async function NewsPage({ params }: Props) {
       />
       <AppShell newsId={article.id} />
     </>
+  )
+}
+
+export default function NewsPage(props: Props) {
+  return (
+    <Suspense fallback={<PublicPageSkeleton />}>
+      <NewsPageContent params={props.params} />
+    </Suspense>
   )
 }

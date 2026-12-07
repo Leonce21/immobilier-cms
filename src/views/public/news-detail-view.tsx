@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/utils'
 import { fetchApiJson } from '@/lib/api'
+import { useRouter } from 'next/navigation'
 import { getPublicMediaUrl } from '@/lib/media'
 import { useTranslation } from '@/lib/i18n'
 
@@ -27,12 +28,18 @@ interface NewsItem {
 
 export function NewsDetailView() {
   const { currentNewsId, setView } = useAppStore()
+  const router = useRouter()
   const { t, locale } = useTranslation()
   const { data: news, isLoading } = useQuery({
     queryKey: ['news', currentNewsId],
     queryFn: () => fetchNews(currentNewsId!),
     enabled: !!currentNewsId,
   })
+
+  const backToNews = () => {
+    setView('news')
+    router.replace('/')
+  }
 
   if (isLoading) {
     return (
@@ -46,7 +53,7 @@ export function NewsDetailView() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 py-16 text-center sm:px-6">
         <h2 className="text-lg font-semibold">{t('Article introuvable')}</h2>
-        <Button className="mt-5 rounded-full" onClick={() => setView('news')}>
+        <Button className="mt-5 rounded-full" onClick={backToNews}>
           {t('Voir toutes les actualités')}
         </Button>
       </div>
@@ -58,7 +65,7 @@ export function NewsDetailView() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => setView('news')}
+        onClick={backToNews}
         className="-ml-2 mb-5 rounded-full"
       >
         <ArrowLeft className="h-4 w-4" />
